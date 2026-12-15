@@ -22,7 +22,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 class AppError(message: String) : Exception(message)
 
-const val WORDS_NEEDED = "Your Q-Proof key isn't kept on this phone. Enter your 24 key words on the Key tab first."
+const val WORDS_NEEDED = "Your Q-Proof key isn't kept on this phone. Enter your 24 key words, then try again."
 
 /** Everything the screens show, and every action they take. Screens stay thin; this is the app's one brain. */
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -177,7 +177,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
     private fun seed(): String = when {
         demo -> Demo.SEED
-        settings.keyFromWords -> wordsSeed ?: throw AppError(WORDS_NEEDED)
+        settings.keyFromWords -> wordsSeed ?: run { wordsPrompt = true; throw AppError(WORDS_NEEDED) }
         else -> vault.seed() ?: throw AppError("This phone has no Q-Proof key.")
     }
 
@@ -187,6 +187,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var wordsSeed: String? = null
     /** True while the key words entered this session are held (only when the key isn't kept on the phone). */
     var wordsEntered by mutableStateOf(false); private set
+    /** Set when something needed the key and the words weren't entered: the app then asks for them where you are. */
+    var wordsPrompt by mutableStateOf(false)
     /** True while the app waits for the fingerprint, face or screen lock (only when the user turned the lock on). */
     var locked by mutableStateOf(false); private set
     val keyOnPhone get() = !settings.keyFromWords
@@ -202,6 +204,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (engine.identity(next) != identity) throw AppError("These key words are for a different Q-Proof key, so they weren't used.")
         wordsSeed = next
         wordsEntered = true
+        wordsPrompt = false
     }
 
     /** Stops keeping the key on this phone. The words are checked first, so they are known to bring it back. */
@@ -269,6 +272,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
         saveSettings(settings.copy(strongBox = on))
     }
+
+    /**
+     * Only for a phone whose screen lock was removed after the lock was turned on: Android can't ask any more,
+     * so the lock is turned off rather than shutting the person out of their receipts.
+     */
+    fun openWithoutLock() {
+        val keyguard = getApplication<Application>().getSystemService(android.content.Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        if (keyguard.isDeviceSecure) return
+        setLockOnOpen(false)
+        locked = false
+    }
+
+    /** True when the 24 words make a valid key (the checksum adds up). Says nothing about whose key it is. */
+    suspend fun wordsAreValid(words: String): Boolean = runCatching { engine.wordsToSeed(words) }.isSuccess
 
     /** Empty clears the Q-Day; anything else must be a block height. False when the text isn't one. */
     fun setQday(text: String): Boolean {

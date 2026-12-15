@@ -42,11 +42,14 @@ struct SignFlowView: View {
                     Button(step == 2 ? "Done" : "Cancel", systemImage: step == 2 ? "checkmark" : "xmark") { dismiss() }
                 }
             }
-            .task {
+            // Runs again once the key words are entered, when the key isn't kept on this phone.
+            .task(id: model.wordsEntered) {
                 guard prepared == nil, let coin = model.coin(coinID) else { return }
+                error = nil
                 do { prepared = try await model.prepare(coin) } catch { self.error = error.localizedDescription }
             }
         }
+        .wordsPrompt()
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(step == 1 && !signature.isEmpty)
     }

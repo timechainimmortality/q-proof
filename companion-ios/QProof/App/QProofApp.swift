@@ -99,24 +99,54 @@ struct LockView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
     @State private var cameBack = false
+    @State private var breathe = false
+    @State private var kind = LockKind.current()
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             GlowBackground(strength: 0.6)
-            VStack(spacing: 20) {
-                Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(QP.green)
-                Text("Q-Proof is locked").font(.title2.bold())
-                QPButton("Unlock", systemImage: "faceid") { _ = await model.unlock() }
-                    .frame(maxWidth: 280)
+            VStack(spacing: 22) {
+                ZStack {
+                    Circle().stroke(QP.green.opacity(0.25), lineWidth: 1)
+                        .frame(width: 128, height: 128)
+                        .scaleEffect(breathe ? 1.08 : 0.94)
+                        .opacity(breathe ? 0.2 : 0.7)
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 40, weight: .semibold))
+                        .foregroundStyle(QP.green)
+                        .frame(width: 96, height: 96)
+                        .qpGlass(.regular.tint(QP.green.opacity(0.14)), in: .circle)
+                        .shadow(color: QP.green.opacity(0.45), radius: 30)
+                }
+                VStack(spacing: 8) {
+                    Text("Q-Proof is locked").font(.title2.bold())
+                    if kind.available {
+                        Text("Your coins and receipts are hidden until you unlock.")
+                            .font(.subheadline).foregroundStyle(QP.secondary).multilineTextAlignment(.center)
+                    }
+                }
+                if kind.available {
+                    QPButton("Unlock with \(kind.name)", systemImage: kind.symbol) { _ = await model.unlock() }
+                        .frame(maxWidth: 300)
+                } else {
+                    // The passcode was turned off after Q-Proof's lock was turned on, so iOS can't ask for it any more.
+                    // Turning it off took the old passcode, so the person here knew it: let them in rather than lock them out for good.
+                    Notice(kind: .warning, text: "This iPhone no longer has a passcode, so Q-Proof can't ask for it. Set one in Settings, under Face ID & Passcode, to keep the lock, or open Q-Proof without it.")
+                    QPButton("Open without the lock", systemImage: "lock.open", prominent: false) { model.openWithoutLock() }
+                        .frame(maxWidth: 300)
+                }
             }
             .padding(24)
+            .onAppear { withAnimation(.easeInOut(duration: 2).repeatForever()) { breathe = true } }
         }
         // Asks once when the app comes back to the front; after a cancel, the Unlock button asks again.
-        .task { if phase == .active { _ = await model.unlock() } }
+        .task { if phase == .active, kind.available { _ = await model.unlock() } }
         .onChange(of: phase) { old, now in
             if old == .background { cameBack = true }
-            if now == .active, cameBack { cameBack = false; Task { _ = await model.unlock() } }
+            if now == .active { kind = .current() }
+            if now == .active, cameBack, kind.available { cameBack = false; Task { _ = await model.unlock() } }
         }
+        .animation(QP.spring, value: kind.available)
     }
 }

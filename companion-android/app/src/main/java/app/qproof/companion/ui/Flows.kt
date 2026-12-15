@@ -93,8 +93,11 @@ fun SignFlowSheet(model: AppModel, coinID: String, onDismiss: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
 
-    LaunchedEffect(coinID) {
+    // Runs again once the key words are entered, when the key isn't kept on this phone.
+    LaunchedEffect(coinID, model.wordsEntered) {
+        if (prepared != null) return@LaunchedEffect
         val coin = model.coin(coinID) ?: return@LaunchedEffect
+        error = null
         try { prepared = model.prepare(coin) } catch (e: Exception) { error = e.message }
     }
 

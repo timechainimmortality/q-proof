@@ -120,7 +120,7 @@ final class AppModel {
         if demo { return Demo.seedHex }
         #endif
         if settings.keyFromWords == true {
-            guard let wordsSeed else { throw AppError(Self.wordsNeeded) }
+            guard let wordsSeed else { wordsPrompt = true; throw AppError(Self.wordsNeeded) }
             return wordsSeed
         }
         guard let seed = Keychain.seed() else {
@@ -188,11 +188,13 @@ final class AppModel {
 
     // MARK: Where the key is kept, and the lock
 
-    static let wordsNeeded = "Your Q-Proof key isn't kept on this phone. Enter your 24 key words on the Key tab first."
+    static let wordsNeeded = "Your Q-Proof key isn't kept on this phone. Enter your 24 key words, then try again."
     /// The key rebuilt from the words, held in memory only until the app goes to the background.
     @ObservationIgnored private var wordsSeed: String?
     /// True while the key words entered this session are held (only when the key isn't kept on the phone).
     private(set) var wordsEntered = false
+    /// Set when something needed the key and the words weren't entered: the app then asks for them where you are.
+    var wordsPrompt = false
     /// True while the app waits for Face ID, Touch ID or the passcode (only when the user turned the lock on).
     private(set) var locked = false
 
@@ -205,6 +207,7 @@ final class AppModel {
         guard id == identity else { throw AppError("These key words are for a different Q-Proof key, so they weren't used.") }
         wordsSeed = next
         wordsEntered = true
+        wordsPrompt = false
     }
 
     /// Stops keeping the key on this phone. The words are checked first, so they are known to bring it back.
@@ -257,10 +260,26 @@ final class AppModel {
         return true
     }
 
-    func setLockOnOpen(_ on: Bool) async {
-        guard on != (settings.lockOnOpen == true) else { return }
-        guard await unlock(reason: on ? "Lock Q-Proof when it opens" : "Stop locking Q-Proof") else { return }
+    /// False when Face ID, Touch ID or the passcode wasn't confirmed, so nothing changed.
+    @discardableResult
+    func setLockOnOpen(_ on: Bool) async -> Bool {
+        guard on != (settings.lockOnOpen == true) else { return true }
+        guard await unlock(reason: on ? "Lock Q-Proof when it opens" : "Stop locking Q-Proof") else { return false }
         settings.lockOnOpen = on ? true : nil
+        return true
+    }
+
+    /// Only for a phone whose passcode was removed after the lock was turned on: iOS can't ask any more,
+    /// so the lock is turned off rather than shutting the person out of their receipts.
+    func openWithoutLock() {
+        guard !LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return }
+        settings.lockOnOpen = nil
+        locked = false
+    }
+
+    /// True when the 24 words make a valid key (the checksum adds up). Says nothing about whose key it is.
+    func wordsAreValid(_ words: String) async -> Bool {
+        (try? await Engine.shared.wordsToSeed(words)) != nil
     }
 
     // MARK: Q-Proof key

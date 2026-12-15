@@ -82,6 +82,7 @@ struct PassOnSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
             .task { await load() }
         }
+        .wordsPrompt()
     }
 
     private func load() async {

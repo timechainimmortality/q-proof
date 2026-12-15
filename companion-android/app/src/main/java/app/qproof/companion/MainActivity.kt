@@ -98,7 +98,12 @@ private fun Root(model: AppModel, demoScreen: String?) {
         start == StartScreen.Failed -> StartFailedScreen(model)
         start == StartScreen.Welcome -> OnboardingScreen(model)
         model.locked -> app.qproof.companion.ui.LockScreen(model)
-        else -> MainTabs(model, demoScreen)
+        else -> androidx.compose.runtime.CompositionLocalProvider(app.qproof.companion.ui.LocalWordsChecker provides { w -> model.wordsAreValid(w) }) {
+            MainTabs(model, demoScreen)
+            // Whatever needed the key (signing, a backup, passing on, the key words) asks for the words right here.
+            if (model.wordsPrompt) app.qproof.companion.ui.WordsDialog(app.qproof.companion.ui.WordsPurpose.Enter,
+                onDismiss = { model.wordsPrompt = false }) { words -> model.enterWords(words) }
+        }
     }
 }
 
