@@ -1,0 +1,25 @@
+{
+  "checks": 58,
+  "context": "QPROOF/TAPROOT-FUNDING/v1",
+  "groups": {
+    "key_binding": 2,
+    "opening_binding": 13,
+    "real_slh": 3,
+    "schema": 11,
+    "signature_binding": 11,
+    "signed_but_wrong_pin": 8,
+    "unsigned_mutation": 8,
+    "view_binding": 2
+  },
+  "limitations": [
+    "synthetic ephemeral keys; no keys or signatures retained",
+    "caller supplies independent expected pins and funding view",
+    "no transaction parsing, timestamp, role consent or chain validation",
+    "no upstream TypeScript interoperability test",
+    "no standing, custody or consensus authorization verdict"
+  ],
+  "openssl": "OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)",
+  "signature_bytes": 17088,
+  "slh_public_der_bytes": 50,
+  "status": "PINNED_FUNDING_SIGNATURE_REFERENCE_PASS"
+}

@@ -1,0 +1,332 @@
+{
+  "version": "/Satoshi:31.1.0/",
+  "binary": "f79eeb94e1379986df9f7be4c78c8fc8e18dc9be64a31cbaa8acad249d3db77a",
+  "genesis": "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206",
+  "chainChange": {
+    "before": 1,
+    "replaced": 0,
+    "restored": 1
+  },
+  "rejected": {
+    "adjunct": "mempool-script-verify-flag-failed (OP_RETURN was encountered), input 0 of 8efcde08bbebc91800827e71e46fbf7145c428fb602ef5f3157c573cd7bd3baf (wtxid 5c24add534f308590a108eca5e462126ad4f365de1b67bdd33183bfed4efeea9), spending 54590db0da3eba55a83ddfdeb131aec8bf741963352295a458b6e6e894a0b9de:0",
+    "parity": "mempool-script-verify-flag-failed (Witness program hash mismatch), input 0 of 8efcde08bbebc91800827e71e46fbf7145c428fb602ef5f3157c573cd7bd3baf (wtxid 6e96704d23f6bd94d32651078acd902719f0e69b938303354bceb9ff828722b5), spending 54590db0da3eba55a83ddfdeb131aec8bf741963352295a458b6e6e894a0b9de:0",
+    "truncated": "mempool-script-verify-flag-failed (Invalid Taproot control block size), input 0 of 8efcde08bbebc91800827e71e46fbf7145c428fb602ef5f3157c573cd7bd3baf (wtxid 691c8dea6f9190f2c363212da32935db0c081ff875fba08134d64f7e07ee2c6a), spending 54590db0da3eba55a83ddfdeb131aec8bf741963352295a458b6e6e894a0b9de:0",
+    "sibling": "mempool-script-verify-flag-failed (Witness program hash mismatch), input 0 of 8efcde08bbebc91800827e71e46fbf7145c428fb602ef5f3157c573cd7bd3baf (wtxid 37ab766618158be353c87cd36d6f4aeb055538855c1916c94676b8e66b652e17), spending 54590db0da3eba55a83ddfdeb131aec8bf741963352295a458b6e6e894a0b9de:0",
+    "script": "mempool-script-verify-flag-failed (Witness program hash mismatch), input 0 of 8efcde08bbebc91800827e71e46fbf7145c428fb602ef5f3157c573cd7bd3baf (wtxid ae941dea165a3a1d922c8fadef9e303bbb18f45c65532bcf8361d1b9d6f3a273), spending 54590db0da3eba55a83ddfdeb131aec8bf741963352295a458b6e6e894a0b9de:0",
+    "signature": "mempool-script-verify-flag-failed (Invalid Schnorr signature), input 0 of 8efcde08bbebc91800827e71e46fbf7145c428fb602ef5f3157c573cd7bd3baf (wtxid 9748efe695a62bb8c02e9c7c82880e06efffbf84b836985b52b16d0a2e4a20b4), spending 54590db0da3eba55a83ddfdeb131aec8bf741963352295a458b6e6e894a0b9de:0"
+  },
+  "anchors": [
+    {
+      "digest": "38a14d965bfe01c63c39564b38eebfccf11ca1bd69e5d142e0ab8675c5faadce",
+      "proof": "004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e89294010838a14d965bfe01c63c39564b38eebfccf11ca1bd69e5d142e0ab8675c5faadcef16502000000017b7761bba1ba5633316bbe0ac24b4afd1e170a994499dc38b4f77cebe9d47b620000000000ffffffff02f0ca052a01000000225120cafd90c7026f0b6ab98df89490d02732881f2f4b5900856358dddff4679c2ffb0000000000000000226a20f004000000000808f1209647293797ff6894b5b438f6cc1d4cc0a33a85c85e00b90df2bf29ce534ae06c0808000588960d73d71901028001",
+      "height": 128,
+      "root": "53d4d7f5823e8756b42970227919372609ca3b34edd1e0b05f1bfaa218ed1c60",
+      "tx": {
+        "txid": "2289548b63c9a51f049d766262c5f3682e9c41d373e1191bafc59e38f81861b5",
+        "stripped": 137,
+        "witness": 68,
+        "size": 205,
+        "weight": 616,
+        "vsize": 154
+      }
+    },
+    {
+      "digest": "ce58c5637f00cc69c38d1e446d0a35f07324b81dadc597aa9431b9ae0b083b8c",
+      "proof": "004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e892940108ce58c5637f00cc69c38d1e446d0a35f07324b81dadc597aa9431b9ae0b083b8cf165020000000110b765aa1495f93786bf0f242434974f8cffa78cdcf311e08f7f90b4f43f44830000000000ffffffff02f0ca052a01000000225120cafd90c7026f0b6ab98df89490d02732881f2f4b5900856358dddff4679c2ffb0000000000000000226a20f004000000000808f120244f30735aa5bc0058c39204f572e2b2ceb72b61a59516c0dc032e9067939d1e0808000588960d73d71901028901",
+      "height": 137,
+      "root": "7c9e2067caa5410a57ecf561f3a2c6bbe549ceb5fd1de4d67eea4def3a9957d5",
+      "tx": {
+        "txid": "139b59264c703c2e069774ac7035a973374b96d7229d83ff0652ae1d6fd740f7",
+        "stripped": 137,
+        "witness": 68,
+        "size": 205,
+        "weight": 616,
+        "vsize": 154
+      }
+    }
+  ],
+  "rows": [
+    {
+      "label": "key",
+      "depth": 0,
+      "script": "209dda94404337db1474e67f1d7052f398a0e70ed205c5e94d6e731b06c6f51cd8ac",
+      "base": {
+        "funding": {
+          "txid": "3198a6e046cf0171edce9dde07d190e9fa15830681bb9172c93c86a8c11ef3de",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "768db3e50c2049c0106e8d4f4fea3161e763cbe8c5d43835de034d54945a0812",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "output": "512049734b571e2ee3dd610d00daa7975ff548cd8d66d7686c4b6cd471ecd11bb47b",
+        "control": null
+      },
+      "augmented": {
+        "funding": {
+          "txid": "9b736defaa9d19be9e801e03cf626f8e78c438cfdb931b7a7b1db0412ad75c28",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "436fae660ad380f956cda422f02c932e11cf8c28454a67b4c752cf84b050fff9",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "output": "51208813973b8cb643f8b3d83d2eae6ceac7e2d52b1555f52fdbd38acc499bd2d9d4",
+        "control": null
+      },
+      "wu": 0,
+      "vbytes": 0
+    },
+    {
+      "label": "single",
+      "depth": 0,
+      "script": "208a93046d22897b40361bcd154301ff4b7ed3c170c45e44d445d2ae2ae38947d7ac",
+      "base": {
+        "funding": {
+          "txid": "c16a3460d362d36e0226d5f0b59971d0b41c12534d2e325341657cc6d35b14f6",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "9eca55429dd57b2891e0e396b3242281fdcf7d38dc9b1a2b1a1db3891ae2f110",
+          "stripped": 94,
+          "witness": 137,
+          "size": 231,
+          "weight": 513,
+          "vsize": 129
+        },
+        "output": "5120a61c81092f1bd454bf60db86441497f9773ec85d5b24225a479b21ad7a7074cc",
+        "control": "c1d30199d74fb5a22d47b6e054e2f378cedacffcb89904a61d75d0dbd407143e65"
+      },
+      "augmented": {
+        "funding": {
+          "txid": "2ec8d593a75c24e2cf9827dbe51e754af47fc5c1126746f566e62f8426d1efa5",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "386bd1e80b27d3a43ddf58b3d43c711108d34c5da5c3f05a95e689931707f881",
+          "stripped": 94,
+          "witness": 169,
+          "size": 263,
+          "weight": 545,
+          "vsize": 137
+        },
+        "output": "51201001274aaef26170b70711305ce966d82785fecb9f76ac043d52b05e36cc521a",
+        "control": "c1d30199d74fb5a22d47b6e054e2f378cedacffcb89904a61d75d0dbd407143e65e92f060d7823535ba2efec6c67ad57e092e6a6cc519b4d2c8be73f5d65725d4a"
+      },
+      "wu": 32,
+      "vbytes": 8
+    },
+    {
+      "label": "pair",
+      "depth": 1,
+      "script": "20d5f66020bdd383a875e8b46dc5a91925f17d3f1f5eeafb4e2b1f39bec59b9618ac",
+      "base": {
+        "funding": {
+          "txid": "1b03c2dc995e71f705d010b47dc751ce0e846a2ff7ff1fda921272a21acc00e0",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "3512db43c2a4d8eef7565c82c11268dc716829612ee2c8179a60a9984eda5bab",
+          "stripped": 94,
+          "witness": 169,
+          "size": 263,
+          "weight": 545,
+          "vsize": 137
+        },
+        "output": "512068ce8d1c304277165dcd447a4d7774fd806a1fa50c2a77f1389715b3eb9e565f",
+        "control": "c11be68a5a028f2601d0e80d468c344ba331d611b96c358b6032e8b4da0547fc11a85b2107f791b26a84e7586c28cec7cb61202ed3d01944d832500f363782d675"
+      },
+      "augmented": {
+        "funding": {
+          "txid": "54590db0da3eba55a83ddfdeb131aec8bf741963352295a458b6e6e894a0b9de",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "8efcde08bbebc91800827e71e46fbf7145c428fb602ef5f3157c573cd7bd3baf",
+          "stripped": 94,
+          "witness": 201,
+          "size": 295,
+          "weight": 577,
+          "vsize": 145
+        },
+        "output": "5120f39242ec421cd9729f926eb23cff3f6dd631e5598fea60aa3a134e6df9138260",
+        "control": "c11be68a5a028f2601d0e80d468c344ba331d611b96c358b6032e8b4da0547fc11a85b2107f791b26a84e7586c28cec7cb61202ed3d01944d832500f363782d675047e1b04a2f5cc4d37d3334bdd05ce8aa9d93360c5780132859080fbf74f62b4"
+      },
+      "wu": 32,
+      "vbytes": 8
+    },
+    {
+      "label": "threshold",
+      "depth": 1,
+      "script": "206c0d1f1784e47ff04108c1d9049df6b3658aa6490ef4ef1ac1e4dbfd90ac0427ac208d8b9855c7c052a34146fd20ffb658bea4b9f69e0d825ebec16e8c3ce2b526a1ba20ff07f3118a9df035e9fad85eb6c7bfe42b02f01ca99ceea3bf7ffdba93c4750dba529c",
+      "base": {
+        "funding": {
+          "txid": "c6ac83d7b43ca8f2b9ab5871bde9b08f7a06e0a029c4a62de0c379d17c64e853",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "17205e54a6ed3a92fbd20152e3c8788ceda72e3ec6d9f2f52b08f552242f5b8b",
+          "stripped": 94,
+          "witness": 305,
+          "size": 399,
+          "weight": 681,
+          "vsize": 171
+        },
+        "output": "5120779387182f165fe6f7159455d92a3e1447c1aed23b80bc4651c9d0bdfe36acc8",
+        "control": "c0e0392cfa338aaf2f0b56c563e3e5e67a5d5fefe3388f85d90c899da20f0198f9a85b2107f791b26a84e7586c28cec7cb61202ed3d01944d832500f363782d675"
+      },
+      "augmented": {
+        "funding": {
+          "txid": "3496e80d63a2a51dbb6b9f73b03bd0d600d5a72c7aec61f851ea426b7a165f0b",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "3c2253bc4ecaf2782dc4d62974ea0b0616204bdcd3c3bb53b4c4ccdb0a74dfa3",
+          "stripped": 94,
+          "witness": 337,
+          "size": 431,
+          "weight": 713,
+          "vsize": 179
+        },
+        "output": "51203918272cf16391317ffcf2443bceea329fe482ea34eda92c429ee28b857a530d",
+        "control": "c1e0392cfa338aaf2f0b56c563e3e5e67a5d5fefe3388f85d90c899da20f0198f9a85b2107f791b26a84e7586c28cec7cb61202ed3d01944d832500f363782d675f5405a900018cf8e594299263908ad16c27354f118083fa747257caebaece64f"
+      },
+      "wu": 32,
+      "vbytes": 8
+    },
+    {
+      "label": "boundary",
+      "depth": 6,
+      "script": "200f1dd626b97220199541a803535b09dc6f0328bc6eda337b5ea937913ccf1095ac",
+      "base": {
+        "funding": {
+          "txid": "7fdc520f4e64f30e768e5ceba892c80e5a66dba6e45a45e30f2b6baf5f639b77",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "bb7aaa7eb17bd827dcc03d40f554b00c73a2f9069fe7a4b35ac88a7af9e73e2d",
+          "stripped": 94,
+          "witness": 329,
+          "size": 423,
+          "weight": 705,
+          "vsize": 177
+        },
+        "output": "5120a9d257743a4da455b3b606f252e6fa04387e6e12f8277e06f42797a26a270337",
+        "control": "c1b699a30e6e184cdfa88ac16c7d80bffd38e2e1fc705821ea69cd5fdf1691fff7a85b2107f791b26a84e7586c28cec7cb61202ed3d01944d832500f363782d675c276fef1386890619b80e10a4a328572d97493add269df1a15a7f89f8ae8ec09a8199db85e1f94b911a63ffece012bb8afc92131e59a614341db4ed2312a3c4865479d810e8dac590c7bfc09abfc02d09613c9cdfbb7755df654cf49ae7e5e2b4a3d58da5b9989b7addeab1966a7eaa64fb14ac9165c5d225bc60af01c84bd97f407ab387c21032d0f1557ba0efacc95557cd433c410a714f38ab1497d44a3ec"
+      },
+      "augmented": {
+        "funding": {
+          "txid": "76c8eafc53982d2d6efab2fb81b640d51046f18bf898f93585d0dcb8543190aa",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "4feeedfaa6d7796f2fcfd64abbef51768237109746be233ef8e9aae60a9c300a",
+          "stripped": 94,
+          "witness": 363,
+          "size": 457,
+          "weight": 739,
+          "vsize": 185
+        },
+        "output": "512073a9e32f33bad6784780d621d6c7ba7dc5a7fc2b7b4be4cff71cd9e03b247aad",
+        "control": "c0b699a30e6e184cdfa88ac16c7d80bffd38e2e1fc705821ea69cd5fdf1691fff7a85b2107f791b26a84e7586c28cec7cb61202ed3d01944d832500f363782d675c276fef1386890619b80e10a4a328572d97493add269df1a15a7f89f8ae8ec09a8199db85e1f94b911a63ffece012bb8afc92131e59a614341db4ed2312a3c4865479d810e8dac590c7bfc09abfc02d09613c9cdfbb7755df654cf49ae7e5e2b4a3d58da5b9989b7addeab1966a7eaa64fb14ac9165c5d225bc60af01c84bd97f407ab387c21032d0f1557ba0efacc95557cd433c410a714f38ab1497d44a3ec476b1ec73d3207395ad01a2d53d1305e6f54b19cd3095fa33e3e0077a524cf65"
+      },
+      "wu": 34,
+      "vbytes": 8
+    },
+    {
+      "label": "rounding",
+      "depth": 6,
+      "script": "6161209358bf4e626ce79a888c0a54ce408b48fa4acb89cd7d9487b92d2f1129289fa9ac",
+      "base": {
+        "funding": {
+          "txid": "e37b8de812aeaa404f5eee4a7d0d160824a02494e88b60ae6719c691e7e8bfbf",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "9fa16f244ed3872ee3b248d4b963c442947b2b2b99b534f32e2bf6ac69bfcf76",
+          "stripped": 94,
+          "witness": 331,
+          "size": 425,
+          "weight": 707,
+          "vsize": 177
+        },
+        "output": "512050f0280e84b3d43e160eefd6986ba74df1bb9834f88c7336bb6669426fecf9a0",
+        "control": "c091de2f6bb67b11139f0e21203041bf080eacf59a33d99cd9f1929141bb0b4d0ba85b2107f791b26a84e7586c28cec7cb61202ed3d01944d832500f363782d675c276fef1386890619b80e10a4a328572d97493add269df1a15a7f89f8ae8ec09a8199db85e1f94b911a63ffece012bb8afc92131e59a614341db4ed2312a3c4865479d810e8dac590c7bfc09abfc02d09613c9cdfbb7755df654cf49ae7e5e2b4a3d58da5b9989b7addeab1966a7eaa64fb14ac9165c5d225bc60af01c84bd97f407ab387c21032d0f1557ba0efacc95557cd433c410a714f38ab1497d44a3ec"
+      },
+      "augmented": {
+        "funding": {
+          "txid": "53fb7b056858b9ffa55efaf0c672416f29f6af0983f86110bbdf177f8ca22530",
+          "stripped": 94,
+          "witness": 68,
+          "size": 162,
+          "weight": 444,
+          "vsize": 111
+        },
+        "spend": {
+          "txid": "b30efbf3852220058534018e69af735b5bbeb18ce809787a91efa41be6379844",
+          "stripped": 94,
+          "witness": 365,
+          "size": 459,
+          "weight": 741,
+          "vsize": 186
+        },
+        "output": "512021d88207dcd7a59020b30008ec78e8454adb567c3a1a8bec6f3c85a3cea7f943",
+        "control": "c191de2f6bb67b11139f0e21203041bf080eacf59a33d99cd9f1929141bb0b4d0ba85b2107f791b26a84e7586c28cec7cb61202ed3d01944d832500f363782d675c276fef1386890619b80e10a4a328572d97493add269df1a15a7f89f8ae8ec09a8199db85e1f94b911a63ffece012bb8afc92131e59a614341db4ed2312a3c4865479d810e8dac590c7bfc09abfc02d09613c9cdfbb7755df654cf49ae7e5e2b4a3d58da5b9989b7addeab1966a7eaa64fb14ac9165c5d225bc60af01c84bd97f407ab387c21032d0f1557ba0efacc95557cd433c410a714f38ab1497d44a3eceda1d7f5b99414a16cd799df29100b71db355f416503faf8f40320aa9a2a37d7"
+      },
+      "wu": 34,
+      "vbytes": 9
+    }
+  ]
+}

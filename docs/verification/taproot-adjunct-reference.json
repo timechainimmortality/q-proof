@@ -1,0 +1,40 @@
+{
+  "adjunct_control_bytes": 65,
+  "checks": 196,
+  "depth_6_delta_wu": 34,
+  "funding_script_delta_bytes": 0,
+  "groups": {
+    "BIP341 vector": 6,
+    "adjunct": 6,
+    "cost": 129,
+    "negative": 43,
+    "preserve paths": 12
+  },
+  "keypath_witness_delta_wu": 0,
+  "leaf_script_bytes": 66,
+  "limitations": [
+    "public-data reference only",
+    "no Bitcoin Core",
+    "no real PQ signature verification",
+    "no standing or custody integration",
+    "no consensus payout authority"
+  ],
+  "ordinary_scriptpath_delta_wu": 32,
+  "status": "REFERENCE_PASS",
+  "synthetic_fixtures": [
+    {
+      "adjunct_script_hex": "6a4025e72d3e96eee3799c35b30f4e47fa54b5be016a78050cc5851279190f74f6d5de3f5e46856540ccb111b7922ae2042a036ab92daa0d3c13a0369d3bd76b02b2",
+      "control_hex": "c1e0dfe2300b0dd746a3f8674dfd4525623639042569d829c7f0eed9602d263e6fccbd66c6f7e8fdab47b3a486f59d28262be857f30d4773f2d5ea47f7761ce0e2",
+      "fixture_id": 1,
+      "manifest_hex": "81d89dcc457078ed3df96dc927f5749c6695c152eae77dca5b8d3437e036b48c01b72e56faef66a6e54013ad214938d238bf26c02a3e0bb531d19787cea652304f66e5c427ad25f2dcad624b2009c93fe28c1a1febe85dee90a0ff42ab56f6bb47e0dfe2300b0dd746a3f8674dfd4525623639042569d829c7f0eed9602d263e6fccbd66c6f7e8fdab47b3a486f59d28262be857f30d4773f2d5ea47f7761ce0e26a0f59eae39d5c92e3a7a21890e1ee21007b8f9ca83e45fdf83a5b7ebe2a7c800e5d9245f3823955808477c9ed442722f0b955da26c93d508fe17ceea491db7a5384dc7ae0b9639633866ea0d00d1169d07183e045a718d74c6685afe09b756dc6602679feba6426e2b9dc6f5865a66d",
+      "output_script_hex": "5120c44553a4bf58f4ae083713dad1f5d0e51bfc250949b3fe62ce2969112ec0f8e9"
+    },
+    {
+      "adjunct_script_hex": "6a405abc037be487d28f81aa1cd72df03dd879e05c082615405d90ce04b0c3b98c5b116919be4f6443232d63f1468a9a4a5e9faa8062a246c606930a0892ef9dcdf0",
+      "control_hex": "c0e0dfe2300b0dd746a3f8674dfd4525623639042569d829c7f0eed9602d263e6fccbd66c6f7e8fdab47b3a486f59d28262be857f30d4773f2d5ea47f7761ce0e2",
+      "fixture_id": 2,
+      "manifest_hex": "81d89dcc457078ed3df96dc927f5749c6695c152eae77dca5b8d3437e036b48c01b72e56faef66a6e54013ad214938d238bf26c02a3e0bb531d19787cea652304f66e5c427ad25f2dcad624b2009c93fe28c1a1febe85dee90a0ff42ab56f6bb47e0dfe2300b0dd746a3f8674dfd4525623639042569d829c7f0eed9602d263e6fccbd66c6f7e8fdab47b3a486f59d28262be857f30d4773f2d5ea47f7761ce0e23a184b0d6361f9b3965d0f299719370e257eeccd8745eb0865ba93b747d8d354d8797a50c3d75045409b1243fbd60a78f0b955da26c93d508fe17ceea491db7a5384dc7ae0b9639633866ea0d00d1169d07183e045a718d74c6685afe09b756dc6602679feba6426e2b9dc6f5865a66d",
+      "output_script_hex": "5120d0192778dd5695aa079b9a47098c86e66bdb222f0c1a4188dbd6bf3da0483242"
+    }
+  ]
+}

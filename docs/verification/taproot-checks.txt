@@ -1,0 +1,206 @@
+## npm run typecheck
+
+> typecheck
+> tsc --noEmit
+
+## OpenSSL enabled, npm test
+
+> test
+> node --import tsx --test test/*.test.ts
+
+✔ INV 1: canonical JSON is fixed-form and refuses ambiguity (4.3807ms)
+✔ INV 5: a receipt verifies, and every tampering breaks it (204.8623ms)
+✔ INV 4: network separation, both ways (62.9939ms)
+✔ INV 6, INV 9: an anchor height is derived from the proof and headers, never copied (18.8238ms)
+✔ INV 7: SHA-1 and other weak or unusual operations are refused (15.5313ms)
+✔ THM 1: an attacker receipt made after the honest anchor never gets standing (197.9761ms)
+✔ S2, S3: unanchored and same-block receipts (153.1922ms)
+✔ THM 3: an honest chain has standing; its numbers are the verified ones (166.1343ms)
+✔ C1 reproduced and closed: an attacker chain re-rooted after Q-Day is "signed", never "standing" (116.987ms)
+✔ H6: custody does not pass through an unconfirmed (or replaced) transaction (79.0145ms)
+✔ INV 15: a proof never vouches for another transaction or recipient (71.625ms)
+✔ INV 13: a link that inflates any amount is invalid (33.6833ms)
+✔ INV 14: fan-in with one root lacking standing gives "partial", standing ≤ claimed (104.1948ms)
+✔ allocate is monotone in its total (the lemma behind INV 14) (4.0051ms)
+✔ bundles never declare completeness (111.5381ms)
+✔ INV 8: compact difficulty encoding and Bitcoin retarget (0.4423ms)
+✔ INV 8: a header chain from the genesis checkpoint accepts block 1 and refuses forgeries (0.8026ms)
+✔ compatibility: receipts made by the shipped apps (v2 format) verify unchanged (689.9178ms)
+✔ 3.1 fixed: flooding an output with receipts can deny standing, never grant it (7784.2247ms)
+✔ 3.2 fixed: a competitor this verifier cannot check is unknown evidence, never absence (74.4642ms)
+✔ 3.3, 3.4 fixed: mainnet refuses trusted headers; no policy lets unconfirmed spends pass (23.8524ms)
+✔ 3.5 fixed: work is bounded by one budget (39.0193ms)
+✔ 3.6 fixed: two signed transfers of the same coins in one transaction invalidate each other (INV 22) (48.9236ms)
+✔ 3.7 fixed: with a cutoff, the output itself must be confirmed by the cutoff (42.9736ms)
+✔ INV 5 (v4): a wallet-signed message receipt verifies, and every tampering breaks it (145.5043ms)
+✔ option A: standing needs a cutoff; policyAsOf uses the declared Q-Day or the validated tip (46.7542ms)
+✔ a damaged copy of a timestamp never hides the good copy (rootStanding dedupe) (72.2507ms)
+✔ a link signed by an unrelated key cannot veto an honest link; the same sender still can (INV 22) (59.8367ms)
+✔ INV 23, a payee counts a grant only for an output that pays a script it controls (81.3681ms)
+✔ canonical JSON refuses sparse arrays (INV 1) (0.608ms)
+✔ the mainnet proof-of-work limit is the consensus powLimit (0.1997ms)
+✔ reorg handling keeps the heavier chain (switchToHeavier) (1.337ms)
+✔ two-hash fingerprints: SHA-256 and SHA3-256 side by side, salted, never mixed (1.2044ms)
+✔ INV 5 (v5): the two-hash signed line binds the whole claim, salt included (46.9089ms)
+✔ v5 and custody v3: a two-hash chain anchors, links and keeps standing (76.426ms)
+✔ an earlier rival receipt inside the bundle defeats standing, in either order (119.5142ms)
+✔ a conflicting link by the same sender inside the bundle is seen (INV 22) (39.2243ms)
+✔ an oversize bundle is refused whole, never checked as a prefix (25.2735ms)
+✔ unsigned extra anchor metadata does not drop a valid timestamp (41.1011ms)
+✔ test networks: a timestamp dated on the main chain meets the main-chain cutoff (77.6532ms)
+✔ test networks: a declared Q-Day is the timestamps' main-chain cutoff (1.766ms)
+✔ pre-checkpoint coin: a confirmed Q-Proof spend gives standing (250.5779ms)
+✔ pre-checkpoint coin: an unconfirmed spend still waits (85.8051ms)
+✔ pre-checkpoint coin: a transaction body that does not hash to the spent txid is refused (41.9518ms)
+✔ PinnedHistory proves an older block from the headers up to the next pinned hash (61.5372ms)
+✔ PinnedHistory refuses headers that do not link to the pinned hash (31.6601ms)
+✔ PinnedHistory rejects a pinned list that does not fit its checkpoint (0.6139ms)
+✔ the pinned main-network hashes: genesis first, the checkpoint last, fingerprint as published (0.7463ms)
+✔ INV 5 (mainnet, p2pkh): Sign Message receipts verify with the right headers only (297.7671ms)
+✔ INV 5 (mainnet, p2pkh-uncompressed): Sign Message receipts verify with the right headers only (117.0196ms)
+✔ INV 5 (mainnet, p2sh-p2wpkh): Sign Message receipts verify with the right headers only (143.5125ms)
+✔ INV 5 (signet, p2pkh): Sign Message receipts verify with the right headers only (137.4847ms)
+✔ INV 5 (signet, p2pkh-uncompressed): Sign Message receipts verify with the right headers only (126.0723ms)
+✔ INV 5 (signet, p2sh-p2wpkh): Sign Message receipts verify with the right headers only (136.8815ms)
+✔ INV 5: p2sh-multisig outputs are refused, even with the owner's own key (173.4707ms)
+✔ INV 5: p2tr outputs are refused, even with the owner's own key (196.8143ms)
+✔ A P2PKH coin gains standing and passes its custody on, like a P2WPKH coin (115.232ms)
+✔ new shadow keys are SLH-DSA-SHA2-128f, 50-byte DER, with the FIPS 205 OID (80.5455ms)
+✔ SLH-DSA signatures are deterministic, verify, and keep contexts and keys apart (INV 3) (437.9167ms)
+✔ Taproot public-data output and both dual-fingerprint Python fixtures (83.3871ms)
+✔ real SLH signatures bind independently pinned setup, actual transaction and exact evidence (805.9954ms)
+✔ independent SPV and OTS primitives replay the signed record in a fake chain (153.0375ms)
+✔ OpenSSL and upstream SLH-DSA agree on exact funding statement and FIPS 205 context (667.5865ms)
+✔ BIP341 wallet outputs, paths, versions and parity before and after graft (258.2008ms)
+✔ malformed points and forbidden versions fail, CompactSize and branch ordering agree with bitcoinjs (96.4066ms)
+✔ old depths 0/6/127 graft, 128 verifies but cannot graft, 129 and partial siblings fail (61.7453ms)
+✔ funding byte boundary and exact nonzero output index (47.3027ms)
+✔ two of three owners, or explicitly enrolled internal owner, establish contract-only standing (826.9975ms)
+✔ distinct sorted consent, original relation, context and roles are mandatory even with real counter-signatures (1131.4ms)
+✔ conflicts, nonce reuse and repeated funding cannot be resolved by order or signatures (262.8802ms)
+✔ timestamp and confirmation cutoffs, chronology, missing and malformed data fail closed (478.8816ms)
+✔ SPV, witness pinning and canonical chain changes invalidate earlier recognition (543.5243ms)
+✔ even test overrides cannot admit trusted mainnet headers or mix clock domains (540.3651ms)
+✔ detached timestamps from the native run replay to the recorded roots without a live node (1.7471ms)
+ℹ tests 74
+ℹ suites 0
+ℹ pass 74
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11985.96
+
+## OpenSSL enabled, Taproot only
+
+✔ Taproot public-data output and both dual-fingerprint Python fixtures (51.4963ms)
+✔ real SLH signatures bind independently pinned setup, actual transaction and exact evidence (567.3823ms)
+✔ independent SPV and OTS primitives replay the signed record in a fake chain (130.7719ms)
+✔ OpenSSL and upstream SLH-DSA agree on exact funding statement and FIPS 205 context (307.1214ms)
+✔ BIP341 wallet outputs, paths, versions and parity before and after graft (175.6677ms)
+✔ malformed points and forbidden versions fail, CompactSize and branch ordering agree with bitcoinjs (60.5327ms)
+✔ old depths 0/6/127 graft, 128 verifies but cannot graft, 129 and partial siblings fail (33.0027ms)
+✔ funding byte boundary and exact nonzero output index (26.7894ms)
+✔ two of three owners, or explicitly enrolled internal owner, establish contract-only standing (618.3872ms)
+✔ distinct sorted consent, original relation, context and roles are mandatory even with real counter-signatures (1063.7946ms)
+✔ conflicts, nonce reuse and repeated funding cannot be resolved by order or signatures (249.2721ms)
+✔ timestamp and confirmation cutoffs, chronology, missing and malformed data fail closed (500.4724ms)
+✔ SPV, witness pinning and canonical chain changes invalidate earlier recognition (579.0291ms)
+✔ even test overrides cannot admit trusted mainnet headers or mix clock domains (478.022ms)
+✔ detached timestamps from the native run replay to the recorded roots without a live node (1.5055ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4080.4516
+
+## OpenSSL enabled, SLH-DSA-SHA2-128f throughout
+
+> test
+> node --import tsx --test test/*.test.ts
+
+✔ INV 1: canonical JSON is fixed-form and refuses ambiguity (3.6025ms)
+✔ INV 5: a receipt verifies, and every tampering breaks it (465.1148ms)
+✔ INV 4: network separation, both ways (314.4671ms)
+✔ INV 6, INV 9: an anchor height is derived from the proof and headers, never copied (151.3162ms)
+✔ INV 7: SHA-1 and other weak or unusual operations are refused (158.5661ms)
+✔ THM 1: an attacker receipt made after the honest anchor never gets standing (503.6892ms)
+✔ S2, S3: unanchored and same-block receipts (580.9386ms)
+✔ THM 3: an honest chain has standing; its numbers are the verified ones (512.7635ms)
+✔ C1 reproduced and closed: an attacker chain re-rooted after Q-Day is "signed", never "standing" (563.841ms)
+✔ H6: custody does not pass through an unconfirmed (or replaced) transaction (449.7133ms)
+✔ INV 15: a proof never vouches for another transaction or recipient (369.1008ms)
+✔ INV 13: a link that inflates any amount is invalid (300.3435ms)
+✔ INV 14: fan-in with one root lacking standing gives "partial", standing ≤ claimed (539.2202ms)
+✔ allocate is monotone in its total (the lemma behind INV 14) (4.0058ms)
+✔ bundles never declare completeness (437.4793ms)
+✔ INV 8: compact difficulty encoding and Bitcoin retarget (0.4204ms)
+✔ INV 8: a header chain from the genesis checkpoint accepts block 1 and refuses forgeries (0.7166ms)
+✔ compatibility: receipts made by the shipped apps (v2 format) verify unchanged (447.6336ms)
+✔ 3.1 fixed: flooding an output with receipts can deny standing, never grant it (34577.8694ms)
+✔ 3.2 fixed: a competitor this verifier cannot check is unknown evidence, never absence (369.3246ms)
+✔ 3.3, 3.4 fixed: mainnet refuses trusted headers; no policy lets unconfirmed spends pass (231.6754ms)
+✔ 3.5 fixed: work is bounded by one budget (239.0119ms)
+✔ 3.6 fixed: two signed transfers of the same coins in one transaction invalidate each other (INV 22) (599.9574ms)
+✔ 3.7 fixed: with a cutoff, the output itself must be confirmed by the cutoff (370.9283ms)
+✔ INV 5 (v4): a wallet-signed message receipt verifies, and every tampering breaks it (1710.5072ms)
+✔ option A: standing needs a cutoff; policyAsOf uses the declared Q-Day or the validated tip (161.0744ms)
+✔ a damaged copy of a timestamp never hides the good copy (rootStanding dedupe) (277.8795ms)
+✔ a link signed by an unrelated key cannot veto an honest link; the same sender still can (INV 22) (365.9621ms)
+✔ INV 23, a payee counts a grant only for an output that pays a script it controls (295.7981ms)
+✔ canonical JSON refuses sparse arrays (INV 1) (0.3124ms)
+✔ the mainnet proof-of-work limit is the consensus powLimit (0.0644ms)
+✔ reorg handling keeps the heavier chain (switchToHeavier) (1.2149ms)
+✔ two-hash fingerprints: SHA-256 and SHA3-256 side by side, salted, never mixed (1.5044ms)
+✔ INV 5 (v5): the two-hash signed line binds the whole claim, salt included (248.1942ms)
+✔ v5 and custody v3: a two-hash chain anchors, links and keeps standing (294.1719ms)
+✔ an earlier rival receipt inside the bundle defeats standing, in either order (489.9024ms)
+✔ a conflicting link by the same sender inside the bundle is seen (INV 22) (355.9338ms)
+✔ an oversize bundle is refused whole, never checked as a prefix (219.8539ms)
+✔ unsigned extra anchor metadata does not drop a valid timestamp (281.2265ms)
+✔ test networks: a timestamp dated on the main chain meets the main-chain cutoff (246.2911ms)
+✔ test networks: a declared Q-Day is the timestamps' main-chain cutoff (2.1892ms)
+✔ pre-checkpoint coin: a confirmed Q-Proof spend gives standing (532.1323ms)
+✔ pre-checkpoint coin: an unconfirmed spend still waits (378.774ms)
+✔ pre-checkpoint coin: a transaction body that does not hash to the spent txid is refused (331.5935ms)
+✔ PinnedHistory proves an older block from the headers up to the next pinned hash (56.3623ms)
+✔ PinnedHistory refuses headers that do not link to the pinned hash (33.9441ms)
+✔ PinnedHistory rejects a pinned list that does not fit its checkpoint (0.9431ms)
+✔ the pinned main-network hashes: genesis first, the checkpoint last, fingerprint as published (0.3375ms)
+✔ INV 5 (mainnet, p2pkh): Sign Message receipts verify with the right headers only (1005.8143ms)
+✔ INV 5 (mainnet, p2pkh-uncompressed): Sign Message receipts verify with the right headers only (858.3377ms)
+✔ INV 5 (mainnet, p2sh-p2wpkh): Sign Message receipts verify with the right headers only (710.5662ms)
+✔ INV 5 (signet, p2pkh): Sign Message receipts verify with the right headers only (672.0903ms)
+✔ INV 5 (signet, p2pkh-uncompressed): Sign Message receipts verify with the right headers only (699.5442ms)
+✔ INV 5 (signet, p2sh-p2wpkh): Sign Message receipts verify with the right headers only (803.849ms)
+✔ INV 5: p2sh-multisig outputs are refused, even with the owner's own key (978.5633ms)
+✔ INV 5: p2tr outputs are refused, even with the owner's own key (986.1956ms)
+✔ A P2PKH coin gains standing and passes its custody on, like a P2WPKH coin (384.1964ms)
+✔ new shadow keys are SLH-DSA-SHA2-128f, 50-byte DER, with the FIPS 205 OID (73.7871ms)
+✔ SLH-DSA signatures are deterministic, verify, and keep contexts and keys apart (INV 3) (392.62ms)
+✔ Taproot public-data output and both dual-fingerprint Python fixtures (79.4139ms)
+✔ real SLH signatures bind independently pinned setup, actual transaction and exact evidence (733.8724ms)
+✔ independent SPV and OTS primitives replay the signed record in a fake chain (165.6184ms)
+✔ OpenSSL and upstream SLH-DSA agree on exact funding statement and FIPS 205 context (405.1364ms)
+✔ BIP341 wallet outputs, paths, versions and parity before and after graft (267.74ms)
+✔ malformed points and forbidden versions fail, CompactSize and branch ordering agree with bitcoinjs (76.5522ms)
+✔ old depths 0/6/127 graft, 128 verifies but cannot graft, 129 and partial siblings fail (42.9124ms)
+✔ funding byte boundary and exact nonzero output index (32.1996ms)
+✔ two of three owners, or explicitly enrolled internal owner, establish contract-only standing (803.1546ms)
+✔ distinct sorted consent, original relation, context and roles are mandatory even with real counter-signatures (1333.815ms)
+✔ conflicts, nonce reuse and repeated funding cannot be resolved by order or signatures (282.6224ms)
+✔ timestamp and confirmation cutoffs, chronology, missing and malformed data fail closed (537.0431ms)
+✔ SPV, witness pinning and canonical chain changes invalidate earlier recognition (634.8814ms)
+✔ even test overrides cannot admit trusted mainnet headers or mix clock domains (690.4752ms)
+✔ detached timestamps from the native run replay to the recorded roots without a live node (1.6637ms)
+ℹ tests 74
+ℹ suites 0
+ℹ pass 74
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47876.0855
