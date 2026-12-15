@@ -15,6 +15,8 @@ import Foundation
 struct Chain {
     var base: URL
     var network: BitcoinNetwork
+    /// The user's Q-Day (a main-network height), passed to the engine with every check; nil when none is set.
+    var qday: Int? = nil
 
     struct TxStatus: Decodable { let confirmed: Bool; let blockHeight: Int?
         enum CodingKeys: String, CodingKey { case confirmed, blockHeight = "block_height" } }
@@ -263,7 +265,7 @@ struct Chain {
         }
         let headers = network == .mainnet ? try await mainnetHeaders() : nil
         let history = network == .mainnet ? await historyRuns(heights: Set(txs.values.compactMap { $0.inclusion?.height })) : nil
-        return Engine.ChainData(network: network.rawValue, tip: tip, roots: roots, txs: txs, anchor: anchor, headers: headers, history: history)
+        return Engine.ChainData(network: network.rawValue, tip: tip, roots: roots, txs: txs, anchor: anchor, headers: headers, history: history, qday: qday)
     }
 
     private struct HistoryRange: Decodable { struct R: Decodable { let start: Int; let count: Int }; let range: R? }

@@ -153,6 +153,8 @@ extension Engine {
         /// block (the engine's historyRange). The engine checks them against its pinned hashes (issue #2).
         struct HistoryRun: Codable { let start: Int; let headers: [String] }
         var history: [HistoryRun]? = nil
+        /// The user's Q-Day, a main-network height; the engine lowers its cutoff to it. Nil: the tip is the cutoff.
+        var qday: Int? = nil
     }
 
     func seedWords(seedHex: String) throws -> [String] { try call("seedWords", ["seedHex": seedHex]) }

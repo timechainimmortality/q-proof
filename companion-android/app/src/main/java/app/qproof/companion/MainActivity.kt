@@ -77,6 +77,7 @@ class MainActivity : FragmentActivity() {
 private fun Root(model: AppModel, demoScreen: String?) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (model.started && !model.demo) scope.launch { model.refresh() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.wentToBackground() }
     // Checks for new Bitcoin blocks every two minutes while the app is in front (blocks come about every ten).
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     androidx.compose.runtime.LaunchedEffect(lifecycle) {
@@ -96,6 +97,7 @@ private fun Root(model: AppModel, demoScreen: String?) {
         demoScreen == "words" -> OnboardingScreen(model, demoWords = true)
         start == StartScreen.Failed -> StartFailedScreen(model)
         start == StartScreen.Welcome -> OnboardingScreen(model)
+        model.locked -> app.qproof.companion.ui.LockScreen(model)
         else -> MainTabs(model, demoScreen)
     }
 }

@@ -16,6 +16,7 @@
  */
 import { Buffer } from 'buffer';
 import * as bitcoin from 'bitcoinjs-lib';
+import { gcmsiv } from '@noble/ciphers/aes';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
 import { hkdf } from '@noble/hashes/hkdf';
 import { sha256 } from '@noble/hashes/sha256';
@@ -99,6 +100,11 @@ interface ChainData {
    * next height that is a multiple of 2016 (historyRange gives the run to fetch). Checked against the pinned hashes.
    */
   history?: { start: number; headers: string[] }[];
+  /**
+   * The user's Q-Day, a main-network block height, when they set one: no commitment timestamped above it, and on the
+   * main network no coin funded above it, gains standing. Unset, the cutoff is the tip the check runs at.
+   */
+  qday?: number | null;
 }
 /**
  * Main network: the checkpoint the wallet and the explorer pin (its hash read from two independent sources).
@@ -169,12 +175,24 @@ const anchorHeadersFrom = (d: ChainData) =>
     ? new TrustedHeaders(new Map(Object.entries(d.anchor.roots ?? {}).map(([h, r]) => [Number(h), fromHex(r, 32)])), d.anchor.tip)
     : headersFrom(d);
 /** The verifier's cutoff is the tip it checks at: it relies on no one having broken a key before now. */
-const policyFor = (d: ChainData) => ({
-  ...defaultPolicy(d.network, d.network === 'mainnet' && d.headers ? MAINNET_CHECKPOINT.height + d.headers.length : d.tip),
-  allowTrustedHeaders: d.network !== 'mainnet',
-  // Test networks: timestamps are dated on the main chain, so they meet its tip as their cutoff.
-  ...(d.network !== 'mainnet' && d.anchor ? { anchorCutoffHeight: d.anchor.tip } : {}),
-});
+const qdayOf = (d: ChainData): number | null => {
+  if (d.qday === undefined || d.qday === null) return null;
+  if (!Number.isInteger(d.qday) || d.qday < 0 || d.qday > 10_000_000) throw new Error('Bad Q-Day height');
+  return d.qday;
+};
+const atMost = (h: number, qday: number | null) => (qday === null ? h : Math.min(h, qday));
+/** A Q-Day the user set lowers the cutoff (never raises it): main-network heights, where timestamps are dated. */
+const policyFor = (d: ChainData) => {
+  const qday = qdayOf(d);
+  const tip = d.network === 'mainnet' && d.headers ? MAINNET_CHECKPOINT.height + d.headers.length : d.tip;
+  return {
+    // On a test network with main-network anchors the Q-Day dates the timestamps; without them it is the cutoff itself.
+    ...defaultPolicy(d.network, d.network === 'mainnet' || !d.anchor ? atMost(tip, qday) : tip),
+    allowTrustedHeaders: d.network !== 'mainnet',
+    // Test networks: timestamps are dated on the main chain, so they meet its tip (or the Q-Day) as their cutoff.
+    ...(d.network !== 'mainnet' && d.anchor ? { anchorCutoffHeight: atMost(d.anchor.tip, qday) } : {}),
+  };
+};
 
 const api = {
   // ---- Main-network headers (Swift and Kotlin fetch, the engine checks) ----
@@ -538,6 +556,45 @@ const api = {
     return { ...receipt, anchor: { type: 'opentimestamps', digest: toHex(digest), proof, ...(height ? { bitcoin_block_height: height } : {}) } };
   },
 
+  // ---- Coin files: sealed on the phone with a key the phone keeps (issue #2) ----
+
+  /**
+   * Seals one network's coin file. AES-256-GCM-SIV keeps the contents safe even if a nonce ever repeats, and a
+   * key commitment means a file opens under exactly one key. Each file gets fresh keys, derived with HKDF-SHA256
+   * from the phone's 32-byte coins key and a random salt. The same code runs on both phones.
+   */
+  coinsSeal({ keyHex, network, text, randomHex }: { keyHex: string; network: Network; text: string; randomHex: string }) {
+    const n = net(network);
+    const random = fromHex(randomHex, COINS_SALT + COINS_NONCE);
+    const salt = random.slice(0, COINS_SALT);
+    const nonce = random.slice(COINS_SALT);
+    const { enc, commit } = coinsKeys(fromHex(keyHex, 32), salt, n);
+    const sealed = gcmsiv(enc, nonce, coinsAad(n, salt, commit)).encrypt(Buffer.from(text, 'utf8'));
+    return COINS_MAGIC + b64(Uint8Array.from([...salt, ...commit, ...nonce, ...sealed]));
+  },
+
+  /** Opens a coin file sealed by coinsSeal, for this network, with this phone's coins key. */
+  coinsOpen({ keyHex, network, sealed }: { keyHex: string; network: Network; sealed: string }) {
+    const n = net(network);
+    const t = sealed.trim();
+    if (!t.startsWith(COINS_MAGIC)) throw new Error('This is not a sealed coin file');
+    const all = unb64(t.slice(COINS_MAGIC.length));
+    if (all.length < COINS_SALT + 32 + COINS_NONCE + 16) throw new Error('The coin file is damaged');
+    const salt = all.slice(0, COINS_SALT);
+    const commit = all.slice(COINS_SALT, COINS_SALT + 32);
+    const nonce = all.slice(COINS_SALT + 32, COINS_SALT + 32 + COINS_NONCE);
+    const body = all.slice(COINS_SALT + 32 + COINS_NONCE);
+    const keys = coinsKeys(fromHex(keyHex, 32), salt, n);
+    let diff = 0;
+    for (let i = 0; i < 32; i++) diff |= keys.commit[i] ^ commit[i];
+    if (diff !== 0) throw new Error('The coin file was sealed with a different key');
+    let plain: Uint8Array;
+    try { plain = gcmsiv(keys.enc, nonce, coinsAad(n, salt, commit)).decrypt(body); } catch {
+      throw new Error('The coin file was changed');
+    }
+    return Buffer.from(plain).toString('utf8');
+  },
+
   // ---- Backup: the wallet app's file format (app/blue_modules/qproof/backup.ts) ----
 
   /** Encrypts `items` (name → stored text) for one network, under a key derived from the shadow seed. */
@@ -574,6 +631,17 @@ const api = {
     return body.items as Record<string, string>;
   },
 };
+
+const COINS_MAGIC = 'QPC2:';
+const COINS_SALT = 32;
+const COINS_NONCE = 12;
+/** Two keys from one: the cipher's key and a 32-byte commitment to it, each bound to the network and the salt. */
+function coinsKeys(key: Uint8Array, salt: Uint8Array, network: Network) {
+  const expand = (label: string) => hkdf(sha256, key, salt, Buffer.from(`QPROOF/COINS/v2/${label}/${network}`, 'utf8'), 32);
+  return { enc: expand('enc'), commit: expand('commit') };
+}
+const coinsAad = (network: Network, salt: Uint8Array, commit: Uint8Array) =>
+  Uint8Array.from([...Buffer.from(`${COINS_MAGIC}${network}`, 'utf8'), ...salt, ...commit]);
 
 const BACKUP_FORMAT = 'qproof-backup-v1';
 const BACKUP_MAGIC = 'QPROOF-BACKUP-1:';
@@ -630,4 +698,4 @@ export function takeResult(id: string): string | null {
   return r;
 }
 export const functions = Object.keys(api);
-export const version = 'engine-2';
+export const version = 'engine-3';

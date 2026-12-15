@@ -23,7 +23,7 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Q-Proof asks for Face ID before it shows your key words.</string>
+	<string>Q-Proof asks for Face ID before it shows your key words, and when it opens if you turn that on.</string>
 	<key>UIFileSharingEnabled</key>
 	<false/>
 	<key>UILaunchScreen</key>

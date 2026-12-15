@@ -1,6 +1,14 @@
 package app.qproof.companion.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -143,16 +151,12 @@ fun KeyScreen(model: AppModel, contentPadding: PaddingValues) {
     }
 
     fun reveal() {
-        val activity = context as? FragmentActivity ?: return
-        val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(context), object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                scope.launch { try { words = model.keyWords() } catch (e: Exception) { error = e.message } }
-            }
-            override fun onAuthenticationError(code: Int, msg: CharSequence) { if (code != BiometricPrompt.ERROR_USER_CANCELED && code != BiometricPrompt.ERROR_NEGATIVE_BUTTON) error = msg.toString() }
-        })
-        prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("Show your Q-Proof key words")
-            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL).build())
+        authenticate(context, model, "Show your Q-Proof key words", onError = { error = it }) {
+            scope.launch { try { words = model.keyWords() } catch (e: Exception) { error = e.message } }
+        }
     }
+    var wordsSheet by remember { mutableStateOf<WordsPurpose?>(null) }
+    var qdayText by remember { mutableStateOf(model.settings.qdayHeight?.toString() ?: "") }
 
     GlowScreen {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -199,6 +203,53 @@ fun KeyScreen(model: AppModel, contentPadding: PaddingValues) {
                 }
             }
             GlassCard {
+                Text("Where your key is kept", fontWeight = FontWeight.SemiBold)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    SegmentedButton(selected = model.keyOnPhone, shape = SegmentedButtonDefaults.itemShape(0, 2), onClick = {
+                        if (!model.keyOnPhone) scope.launch { try { model.keepKeyOnPhone() } catch (e: Exception) { error = e.message } }
+                    }) { Text("On this phone", fontSize = 12.sp, maxLines = 1) }
+                    SegmentedButton(selected = !model.keyOnPhone, shape = SegmentedButtonDefaults.itemShape(1, 2), onClick = {
+                        if (model.keyOnPhone) wordsSheet = WordsPurpose.WordsOnly
+                    }) { Text("In my key words", fontSize = 12.sp, maxLines = 1) }
+                }
+                when {
+                    model.keyOnPhone -> Text("Your key stays on this phone, sealed by the Android Keystore, so signing needs nothing more. Choose key words to keep it off the phone: you'll type the 24 words each time you sign.", color = QP.tertiary, fontSize = 13.sp)
+                    model.wordsEntered -> {
+                        Text("Your key words are in use until Q-Proof goes to the background. Choose \"On this phone\" to keep the key here again.", color = QP.tertiary, fontSize = 13.sp)
+                        QPButton("Forget the words now", prominent = false) { model.forgetWords() }
+                    }
+                    else -> {
+                        Text("Your key isn't kept on this phone. Enter your 24 key words to sign, make a backup or pass coins on.", color = QP.tertiary, fontSize = 13.sp)
+                        QPButton("Enter key words", icon = Icons.Filled.Key) { wordsSheet = WordsPurpose.Enter }
+                    }
+                }
+            }
+            GlassCard {
+                Text("Q-Day", fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(qdayText, { qdayText = it; model.setQday(it) }, Modifier.fillMaxWidth(), singleLine = true,
+                    placeholder = { Text("Block height (optional)", style = QP.mono(13)) }, textStyle = QP.mono(13),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    shape = RoundedCornerShape(16.dp), colors = fieldColors())
+                Text(model.settings.qdayHeight?.let { "Commitments timestamped after block $it don't count, and on the main network neither do coins funded after it." }
+                    ?: "Set the block height after which you no longer trust Bitcoin signatures. Until then, Q-Proof checks as of the newest block.",
+                    color = QP.tertiary, fontSize = 13.sp)
+            }
+            GlassCard {
+                Text("Lock", fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ask for your fingerprint, face or screen lock when Q-Proof opens", Modifier.weight(1f), fontSize = 14.sp)
+                    Switch(model.settings.lockOnOpen, { on ->
+                        authenticate(context, model, if (on) "Lock Q-Proof when it opens" else "Stop locking Q-Proof", onError = { error = it }) {
+                            try { model.setLockOnOpen(on) } catch (e: Exception) { error = e.message }
+                        }
+                    })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Keep the keys that guard your key and receipts in StrongBox, when this phone has it", Modifier.weight(1f), fontSize = 14.sp)
+                    Switch(model.settings.strongBox, { on -> scope.launch { try { model.setStrongBox(on) } catch (e: Exception) { error = e.message } } })
+                }
+            }
+            GlassCard {
                 Text("Chain server", fontWeight = FontWeight.SemiBold)
                 var text by remember(model.network) { mutableStateOf(model.chainServerText) }
                 OutlinedTextField(text, { text = it; model.chainServerText = it }, Modifier.fillMaxWidth(), singleLine = true,
@@ -208,6 +259,77 @@ fun KeyScreen(model: AppModel, contentPadding: PaddingValues) {
             }
             message?.let { Notice(NoticeKind.Info, it) }
             error?.let { Notice(NoticeKind.Error, it) }
+        }
+    }
+    wordsSheet?.let { purpose ->
+        WordsDialog(purpose, onDismiss = { wordsSheet = null }) { words ->
+            when (purpose) {
+                WordsPurpose.Enter -> model.enterWords(words)
+                WordsPurpose.WordsOnly -> model.keepKeyInWordsOnly(words)
+            }
+            wordsSheet = null
+        }
+    }
+}
+
+enum class WordsPurpose { Enter, WordsOnly }
+
+/** The 24 key words, typed in: to use the key this session, or to stop keeping it on the phone. */
+@Composable
+fun WordsDialog(purpose: WordsPurpose, onDismiss: () -> Unit, action: suspend (String) -> Unit) {
+    var words by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (purpose == WordsPurpose.Enter) "Enter your key words" else "Keep your key in your words") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (purpose == WordsPurpose.WordsOnly) Text("Your key will be removed from this phone. Without your 24 words, no one can sign for your coins, including you.", color = QP.amber, fontSize = 13.sp)
+                OutlinedTextField(words, { words = it }, Modifier.fillMaxWidth().heightIn(min = 140.dp), textStyle = QP.mono(14),
+                    placeholder = { Text("Your 24 key words, separated by spaces") }, shape = RoundedCornerShape(16.dp), colors = fieldColors(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false))
+                error?.let { Text(it, color = QP.danger, fontSize = 13.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton({ scope.launch { try { action(words) } catch (e: Exception) { error = e.message } } }) {
+                Text(if (purpose == WordsPurpose.Enter) "Use these words" else "Remove the key from this phone")
+            }
+        },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Fingerprint, face or the screen lock, with Q-Proof's own prompt. */
+fun authenticate(context: android.content.Context, model: AppModel, title: String, onError: (String) -> Unit = {}, onOk: () -> Unit) {
+    val activity = context as? FragmentActivity ?: return
+    model.promptOpen = true
+    val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(context), object : BiometricPrompt.AuthenticationCallback() {
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { model.promptOpen = false; onOk() }
+        override fun onAuthenticationError(code: Int, msg: CharSequence) {
+            model.promptOpen = false
+            if (code != BiometricPrompt.ERROR_USER_CANCELED && code != BiometricPrompt.ERROR_NEGATIVE_BUTTON) onError(msg.toString())
+        }
+    })
+    prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(title)
+        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL).build())
+}
+
+/** Covers the app until the fingerprint, face or screen lock opens it (only when the user turned the lock on). */
+@Composable
+fun LockScreen(model: AppModel) {
+    val context = LocalContext.current
+    fun ask() = authenticate(context, model, "Open Q-Proof") { model.unlocked() }
+    // Asks once, when the app is in front; after a cancel, the Unlock button asks again.
+    var asked by remember { mutableStateOf(false) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { if (!asked) { asked = true; ask() } }
+    GlowScreen {
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Filled.Lock, contentDescription = null, tint = QP.green, modifier = Modifier.size(44.dp))
+            Text("Q-Proof is locked", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            QPButton("Unlock", icon = Icons.Filled.Fingerprint) { ask() }
         }
     }
 }

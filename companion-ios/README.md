@@ -22,6 +22,14 @@ The Xcode project is committed, generated from `project.yml`; after changing `pr
 
 Then run on a simulator or a phone. Installing on your own iPhone, step by step: `docs/INSTALL.md`.
 
+
+## Keeping things safe on the phone
+
+- **Receipts.** Each network's coin file is sealed by the engine with AES-256-GCM-SIV and a key commitment, under a 32-byte key kept in the Keychain (this device only, never in backups). The cipher is the engine's, so both phones seal with the same code and neither leans on the platform's own encryption. A file opens only under the one key that sealed it, and stays safe even if a nonce ever repeats.
+- **Where the key is kept** (Key tab). On this phone, in the Keychain, as before; or only in the 24 key words, which the user types to sign, back up or pass coins on. Words entered are held in memory until the app goes to the background.
+- **Q-Day** (Key tab). An optional main-network block height. Commitments timestamped after it don't count, and on the main network neither do coins funded after it. Unset, checks run as of the newest block.
+- **Lock** (Key tab). Optional: Face ID, Touch ID or the passcode each time the app opens.
+
 ## How it fits together
 
 | Part | Where | What it does |

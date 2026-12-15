@@ -31,7 +31,7 @@ targets:
         UILaunchScreen: {}
         UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSFaceIDUsageDescription: Q-Proof asks for Face ID before it shows your key words.
+        NSFaceIDUsageDescription: Q-Proof asks for Face ID before it shows your key words, and when it opens if you turn that on.
         LSSupportsOpeningDocumentsInPlace: false
         UIFileSharingEnabled: false
     settings:

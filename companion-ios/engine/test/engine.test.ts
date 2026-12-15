@@ -59,7 +59,7 @@ const seedHex = hex(seed(7));
 
 test('the bundle runs without Node globals', () => {
   assert.equal(typeof sandbox.Buffer, 'undefined');
-  assert.equal(engine.version, 'engine-2');
+  assert.equal(engine.version, 'engine-3');
 });
 
 test('key words round-trip, three to check, identity matches the core', () => {
@@ -220,6 +220,12 @@ test('signet: header-checked receipt, pass on by QR, the payee sees standing', a
   assert.equal(seen.report.output.standing_sats, 30_000);
   // A payment check binds the grant to an output this app holds. The payee's coin is spend:0; naming
   // another script (the funding coin's) as the one held makes the grant not count.
+  // A Q-Day the user sets before the timestamp: the commitment no longer stands. At or after it, nothing changes.
+  const early = await callAsync('checkBundle', { bundle: received, vout: 0, chain: { ...chainData(chain, network), qday: 0 }, recipientKeyId: payee });
+  assert.notEqual(early.report.verdict, 'standing', early.text);
+  const late = await callAsync('checkBundle', { bundle: received, vout: 0, chain: { ...chainData(chain, network), qday: 10_000 }, recipientKeyId: payee });
+  assert.equal(late.report.verdict, 'standing', late.text);
+  await assert.rejects(callAsync('checkBundle', { bundle: received, vout: 0, chain: { ...chainData(chain, network), qday: -1 }, recipientKeyId: payee }), /Bad Q-Day/);
   const owned = await callAsync('checkBundle', { bundle: received, vout: 0, chain: chainData(chain, network), recipientKeyId: payee, txid: spend.getId(), owned: [spend.getId() + ':0'] });
   assert.equal(owned.report.verdict, 'standing', owned.text);
   const notMine = await callAsync('checkBundle', { bundle: received, vout: 0, chain: chainData(chain, network), recipientKeyId: payee, txid: spend.getId(), owned: [coin.txid + ':0'] });
@@ -319,4 +325,29 @@ test('backup: sealed and opened per network and key', () => {
   const env = JSON.parse(text.slice('QPROOF-BACKUP-1:'.length));
   env.ciphertext = Buffer.from(Buffer.from(env.ciphertext, 'base64').map((b, i) => (i === 3 ? b ^ 1 : b))).toString('base64');
   assert.match(fails('backupOpen', { text: 'QPROOF-BACKUP-1:' + JSON.stringify(env), seedHex, network: 'signet' }), /could not be opened/);
+});
+
+test('coin files: sealed per network and key, committing, and tamper-evident', () => {
+  const key = '11'.repeat(32);
+  const text = JSON.stringify([{ txid: 'ab', vout: 0, note: 'é ✓' }]);
+  const r1 = '22'.repeat(44), r2 = '23'.repeat(32) + '22'.repeat(12);
+  const sealed = call<string>('coinsSeal', { keyHex: key, network: 'signet', text, randomHex: r1 });
+  assert.ok(sealed.startsWith('QPC2:'));
+  assert.ok(!sealed.includes('ab'));
+  assert.equal(call('coinsOpen', { keyHex: key, network: 'signet', sealed }), text);
+  // The same nonce with a fresh salt gives unrelated output.
+  const again = call<string>('coinsSeal', { keyHex: key, network: 'signet', text, randomHex: r2 });
+  assert.notEqual(again.slice(60), sealed.slice(60));
+  assert.equal(call('coinsOpen', { keyHex: key, network: 'signet', sealed: again }), text);
+  assert.match(fails('coinsOpen', { keyHex: '12'.repeat(32), network: 'signet', sealed }), /different key/);
+  assert.match(fails('coinsOpen', { keyHex: key, network: 'mainnet', sealed }), /different key/);
+  const raw = Buffer.from(sealed.slice(5), 'base64');
+  const flip = (i: number) => 'QPC2:' + Buffer.from(raw.map((b, j) => (j === i ? b ^ 1 : b))).toString('base64');
+  assert.match(fails('coinsOpen', { keyHex: key, network: 'signet', sealed: flip(raw.length - 1) }), /changed/);
+  assert.match(fails('coinsOpen', { keyHex: key, network: 'signet', sealed: flip(80) }), /changed/);   // nonce
+  assert.match(fails('coinsOpen', { keyHex: key, network: 'signet', sealed: flip(40) }), /different key/);   // commitment
+  assert.match(fails('coinsOpen', { keyHex: key, network: 'signet', sealed: flip(0) }), /different key/);   // salt
+  assert.match(fails('coinsOpen', { keyHex: key, network: 'signet', sealed: 'QPC2:AAAA' }), /damaged/);
+  assert.match(fails('coinsOpen', { keyHex: key, network: 'signet', sealed: text }), /not a sealed/);
+  assert.match(fails('coinsSeal', { keyHex: key, network: 'signet', text, randomHex: '22'.repeat(43) }), /Expected 44 bytes/);
 });

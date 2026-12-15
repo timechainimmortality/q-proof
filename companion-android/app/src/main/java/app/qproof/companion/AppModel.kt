@@ -22,6 +22,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 class AppError(message: String) : Exception(message)
 
+const val WORDS_NEEDED = "Your Q-Proof key isn't kept on this phone. Enter your 24 key words on the Key tab first."
+
 /** Everything the screens show, and every action they take. Screens stay thin; this is the app's one brain. */
 class AppModel(app: Application) : AndroidViewModel(app) {
     val engine = Engine(app)
@@ -43,7 +45,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var demo = false; private set
 
     val network get() = settings.network
-    private val chain get() = Chain(settings.server(network), network, json, engine, getApplication<Application>().getSharedPreferences("qproof-headers", 0))
+    private val chain get() = Chain(settings.server(network), network, json, engine, getApplication<Application>().getSharedPreferences("qproof-headers", 0), settings.qdayHeight)
 
     // ---- Start
 
@@ -57,10 +59,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun load() {
         settings = store.loadSettings()
+        store.seal.strongBox = settings.strongBox
+        vault.strongBox = settings.strongBox
+        locked = settings.lockOnOpen
         coins = loadCoinsOf(network)
         keyStored = withContext(Dispatchers.IO) { vault.hasSeed() }
+        val saved = settings.savedIdentity
         try {
-            withContext(Dispatchers.IO) { vault.seed() }?.let { identity = engine.identity(it) }
+            // Key kept only in the words: its public code is enough to start; the key comes from the words when needed.
+            if (settings.keyFromWords && saved != null) identity = saved
+            else withContext(Dispatchers.IO) { vault.seed() }?.let { identity = engine.identity(it) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -167,7 +175,107 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         requireReceipts()
         try { store.save(coins, network); receiptsNotSaved = false } catch (e: AppError) { receiptsNotSaved = true; throw e }
     }
-    private fun seed(): String = if (demo) Demo.SEED else vault.seed() ?: throw AppError("This phone has no Q-Proof key.")
+    private fun seed(): String = when {
+        demo -> Demo.SEED
+        settings.keyFromWords -> wordsSeed ?: throw AppError(WORDS_NEEDED)
+        else -> vault.seed() ?: throw AppError("This phone has no Q-Proof key.")
+    }
+
+    // ---- Where the key is kept, the lock, StrongBox and Q-Day
+
+    /** The key rebuilt from the words, held in memory only until the app goes to the background. */
+    @Volatile private var wordsSeed: String? = null
+    /** True while the key words entered this session are held (only when the key isn't kept on the phone). */
+    var wordsEntered by mutableStateOf(false); private set
+    /** True while the app waits for the fingerprint, face or screen lock (only when the user turned the lock on). */
+    var locked by mutableStateOf(false); private set
+    val keyOnPhone get() = !settings.keyFromWords
+
+    private fun saveSettings(next: Store.Settings) {
+        if (!demo) store.save(next)
+        settings = next
+    }
+
+    /** The key words, checked against this phone's key, then held for this session. */
+    suspend fun enterWords(words: String) {
+        val next = engine.wordsToSeed(words)
+        if (engine.identity(next) != identity) throw AppError("These key words are for a different Q-Proof key, so they weren't used.")
+        wordsSeed = next
+        wordsEntered = true
+    }
+
+    /** Stops keeping the key on this phone. The words are checked first, so they are known to bring it back. */
+    suspend fun keepKeyInWordsOnly(words: String) {
+        val current = identity ?: return
+        if (!keyOnPhone) return
+        val next = engine.wordsToSeed(words)
+        if (engine.identity(next) != current) throw AppError("These key words are for a different Q-Proof key, so nothing was changed.")
+        withContext(kotlinx.coroutines.NonCancellable) {
+            saveSettings(settings.copy(keyFromWords = true, savedIdentity = current))
+            withContext(Dispatchers.IO) { vault.delete() }
+            keyStored = false
+            wordsSeed = next
+            wordsEntered = true
+        }
+    }
+
+    /** Keeps the key on this phone again. Needs the words entered this session. */
+    suspend fun keepKeyOnPhone() {
+        if (keyOnPhone) return
+        val s = wordsSeed ?: throw AppError(WORDS_NEEDED)
+        withContext(kotlinx.coroutines.NonCancellable) {
+            withContext(Dispatchers.IO) { vault.save(s) }
+            keyStored = true
+            saveSettings(settings.copy(keyFromWords = false, savedIdentity = null))
+            forgetWords()
+        }
+    }
+
+    fun forgetWords() {
+        wordsSeed = null
+        wordsEntered = false
+    }
+
+    /** True while Q-Proof's own fingerprint or screen-lock prompt is open; the app's stopping then isn't leaving it. */
+    @Volatile var promptOpen = false
+
+    /** Going to the background: the words' key is dropped, and the lock (when on) closes. */
+    fun wentToBackground() {
+        if (promptOpen) return
+        forgetWords()
+        if (settings.lockOnOpen && started) locked = true
+    }
+
+    /** Called once the fingerprint, face or screen lock has been confirmed. */
+    fun unlocked() { locked = false }
+
+    /** The screen confirms the fingerprint, face or screen lock before calling this. */
+    fun setLockOnOpen(on: Boolean) = saveSettings(settings.copy(lockOnOpen = on))
+
+    /** The Keystore keys guarding the seed and the coins key are made again, in StrongBox when asked and available. */
+    suspend fun setStrongBox(on: Boolean) {
+        if (on == settings.strongBox) return
+        withContext(Dispatchers.IO) {
+            store.seal.strongBox = on
+            vault.strongBox = on
+            try {
+                store.seal.rewrap()
+                if (vault.hasSeed()) vault.rewrap()
+            } catch (e: Exception) {
+                store.seal.strongBox = settings.strongBox
+                vault.strongBox = settings.strongBox
+                throw if (e is AppError) e else AppError("Android couldn't move the keys. Nothing was changed. Try again.")
+            }
+        }
+        saveSettings(settings.copy(strongBox = on))
+    }
+
+    /** Empty clears the Q-Day; anything else must be a block height. False when the text isn't one. */
+    fun setQday(text: String): Boolean {
+        val t = text.trim()
+        val h = if (t.isEmpty()) null else t.toIntOrNull()?.takeIf { it in 0..10_000_000 } ?: return false
+        return runCatching { saveSettings(settings.copy(qdayHeight = h)) }.isSuccess
+    }
 
     // ---- Network and server
 

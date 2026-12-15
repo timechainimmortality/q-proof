@@ -29,6 +29,14 @@ adb shell am start -n app.qproof.companion/.MainActivity --ez demo true --es scr
 
 Screens: welcome, words, coins, detail, stamping, sign, add, verify, key.
 
+
+## Keeping things safe on the phone
+
+- **Receipts.** Each network's coin file is sealed in the engine's own format, AES-256-GCM-SIV with a key commitment (`CoinCipher.java`, checked byte for byte against the engine by `tools/coin-cipher/check.sh`). The 32-byte key is kept wrapped by a key in the Android Keystore. A file opens only under the one key that sealed it, and stays safe even if a nonce ever repeats.
+- **Where the key is kept** (Key tab). On this phone, sealed by the Keystore, as before; or only in the 24 key words, which the user types to sign, back up or pass coins on. Words entered are held in memory until the app goes to the background.
+- **Q-Day** (Key tab). An optional main-network block height. Commitments timestamped after it don't count, and on the main network neither do coins funded after it. Unset, checks run as of the newest block.
+- **Lock and StrongBox** (Key tab). Optional: the fingerprint, face or screen lock each time the app opens; and the Keystore keys made in the phone's StrongBox security chip, on phones that have one.
+
 ## How it fits together
 
 | Part | Where | What it does |

@@ -88,6 +88,8 @@ data class Signed(val signed: JsonObject, val digest: String)
      * (the engine's historyRange). The engine checks them against its pinned hashes (issue #2).
      */
     val history: List<HistoryRun>? = null,
+    /** The user's Q-Day, a main-network height; the engine lowers its cutoff to it. Null: the tip is the cutoff. */
+    val qday: Int? = null,
 ) {
     @Serializable data class HistoryRun(val start: Int, val headers: List<String>)
     @Serializable data class Anchor(val tip: Int, val roots: Map<String, String>)

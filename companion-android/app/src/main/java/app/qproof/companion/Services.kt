@@ -40,6 +40,33 @@ fun String.hexBytes(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.toBy
 fun randomHex(bytes: Int): String = ByteArray(bytes).also { SecureRandom().nextBytes(it) }.hex()
 
 /**
+ * A new AES-256-GCM key in the Android Keystore. With strongBox, in the phone's StrongBox security chip when it has
+ * one (Android 9 and later); a phone without one gets an ordinary Keystore key.
+ */
+internal fun newKeystoreAes(alias: String, strongBox: Boolean): SecretKey {
+    fun spec(sb: Boolean) = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        .setKeySize(256)
+        .apply { if (sb && android.os.Build.VERSION.SDK_INT >= 28) setIsStrongBoxBacked(true) }
+        .build()
+    val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+    if (strongBox && android.os.Build.VERSION.SDK_INT >= 28) {
+        try { gen.init(spec(true)); return gen.generateKey() } catch (e: java.security.ProviderException) { /* StrongBoxUnavailableException: no StrongBox */ }
+    }
+    gen.init(spec(false))
+    return gen.generateKey()
+}
+
+/** A Keystore alias no key has yet. */
+internal fun freshAlias(prefix: String): String {
+    val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    var alias: String
+    do { alias = prefix + java.util.UUID.randomUUID().toString().replace("-", "") } while (ks.containsAlias(alias))
+    return alias
+}
+
+/**
  * The one secret: the 32-byte Q-Proof key seed. Encrypted with an AES key that lives in the Android Keystore and
  * never leaves it, so the stored blob is useless off this phone. App backup is off (see the manifest).
  */
@@ -51,15 +78,9 @@ class SeedVault(context: Context) {
     /** The Keystore alias sealing the current key; a replaced key gets a new alias, so the old one is never touched. */
     private fun alias() = prefs.getString("alias", null) ?: "qproof-seed-key"
 
-    private fun newKey(alias: String): SecretKey {
-        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .build())
-        return gen.generateKey()
-    }
+    /** Set from the user's StrongBox setting; used whenever a new Keystore key is made for the seed. */
+    @Volatile var strongBox = false
+    private fun newKey(alias: String): SecretKey = newKeystoreAes(alias, strongBox)
 
     private fun seal(seedHex: String, key: SecretKey): String {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -115,6 +136,26 @@ class SeedVault(context: Context) {
      * first; then one commit switches to it and keeps the old sealed key and alias as "seed.prev" and "alias.prev".
      * Until that commit the old key stays exactly as it was, and nothing is deleted.
      */
+    /**
+     * The seed sealed again under a new Keystore key (made in StrongBox when strongBox is set). One commit switches to
+     * it; until then the old sealed seed stays as it was.
+     */
+    fun rewrap() { synchronized(LOCK) {
+        val seedHex = seed() ?: return
+        val alias = freshAlias("qproof-seed-key-")
+        commitOrRevert(mapOf("seed" to seal(seedHex, newKey(alias)), "alias" to alias))
+    } }
+
+    /**
+     * Removes the seed from this phone (the user keeps the key only in the key words). The Keystore key that sealed it
+     * is deleted too, so no copy of the sealed seed could be opened later.
+     */
+    fun delete() { synchronized(LOCK) {
+        val alias = alias()
+        if (!prefs.edit().remove("seed").remove("alias").remove("seed.prev").remove("alias.prev").commit()) throw AppError("The key couldn't be removed from this phone. Try again.")
+        runCatching { keystore.deleteEntry(alias) }
+    } }
+
     fun replaceUnusable(seedHex: String) { synchronized(LOCK) {
         check(stored() == StoredKey.Unusable) { "The saved key isn't unusable" }
         val ks = keystore
@@ -130,14 +171,28 @@ const val KEY_NOT_SAVED = "The Q-Proof key couldn't be saved on this phone. Try 
 const val RECEIPTS_NOT_READ = "Q-Proof couldn't read the receipts stored on this phone, so nothing was changed. Try again."
 const val RECEIPTS_NOT_SAVED = "Q-Proof couldn't save the receipts on this phone. Try again."
 
-/** Coins and receipts, one file per network in the app's private storage; settings in a small file beside them. */
+/**
+ * Coins and receipts, one file per network in the app's private storage; settings in a small file beside them.
+ * Receipts reveal a coin's public key, so each coin file is sealed (CoinSeal) under a key only this phone can unwrap.
+ */
 class Store(context: Context, private val json: Json) {
     private val dir = context.filesDir
+    val seal = CoinSeal(context)
 
     @Serializable data class Settings(
         val network: BitcoinNetwork = BitcoinNetwork.signet,
         val chainServers: Map<String, String> = emptyMap(),
         val publishFingerprints: Boolean = false,
+        /** The user's Q-Day, a main-network block height: no commitment timestamped after it gains standing. */
+        val qdayHeight: Int? = null,
+        /** True: the Q-Proof key isn't kept on this phone; the user enters the 24 key words when it's needed. */
+        val keyFromWords: Boolean = false,
+        /** The key's public code, kept when the key itself isn't (keyFromWords). Public, safe to store. */
+        val savedIdentity: Identity? = null,
+        /** True: fingerprint, face or the screen lock each time the app opens. */
+        val lockOnOpen: Boolean = false,
+        /** True: the Keystore keys guarding the seed and the coins key live in StrongBox when the phone has one. */
+        val strongBox: Boolean = false,
     ) {
         fun server(n: BitcoinNetwork) = chainServers[n.name]?.takeIf { it.isNotBlank() } ?: n.defaultServer
     }
@@ -158,13 +213,14 @@ class Store(context: Context, private val json: Json) {
         val text = try {
             String(java.nio.file.Files.readAllBytes(File(dir, "coins-${n.name}.json").toPath()), Charsets.UTF_8)
         } catch (e: java.nio.file.NoSuchFileException) { return emptyList() } catch (e: Exception) { return null } catch (e: OutOfMemoryError) { return null }
-        return runCatching { json.decodeFromString<List<Coin>>(text) }.getOrNull()
+        val plain = seal.open(text, n.name) ?: return null
+        return runCatching { json.decodeFromString<List<Coin>>(plain) }.getOrNull()
     }
     /** Any failure, writing the temporary file or renaming it into place, is the one typed error RECEIPTS_NOT_SAVED. */
     fun save(coins: List<Coin>, n: BitcoinNetwork) {
         val saved = try {
             val tmp = File(dir, "coins-${n.name}.json.tmp")
-            tmp.writeText(json.encodeToString(kotlinx.serialization.builtins.ListSerializer(Coin.serializer()), coins))
+            tmp.writeText(seal.seal(json.encodeToString(kotlinx.serialization.builtins.ListSerializer(Coin.serializer()), coins), n.name))
             tmp.renameTo(File(dir, "coins-${n.name}.json"))
         } catch (e: Exception) { false }
         if (!saved) throw AppError(RECEIPTS_NOT_SAVED)
@@ -180,6 +236,68 @@ class Store(context: Context, private val json: Json) {
                 r["claim"]?.jsonObject?.get("qproof_key")?.jsonPrimitive?.contentOrNull ?: throw AppError(RECEIPTS_NOT_READ)
             } }
     }.toSet()
+}
+
+/**
+ * Seals the coin files with CoinCipher, the engine's own format (AES-256-GCM-SIV with a key commitment, the same bytes
+ * the iPhone app writes). The phone's 32-byte coins key is kept wrapped by an AES key in the Android Keystore (in
+ * StrongBox when strongBox is set and the phone has one), so the stored blob is useless off this phone. A file written
+ * before sealing began has no prefix; it is read once as it is and sealed by the next save. The key is created only
+ * when a file is written.
+ */
+class CoinSeal(context: Context) {
+    private companion object { val LOCK = Any() }
+    private val prefs = context.getSharedPreferences("coins-key", Context.MODE_PRIVATE)
+    private val keystore get() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    @Volatile var strongBox = false
+
+    private fun wrap(raw: ByteArray, key: SecretKey): String {
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, key)
+        return Base64.encodeToString(c.iv + c.doFinal(raw), Base64.NO_WRAP)
+    }
+
+    /** Null when there is no key yet and create is false, or when the Keystore can't unwrap the key now. */
+    private fun key(create: Boolean): ByteArray? = synchronized(LOCK) {
+        val blob = prefs.getString("key", null)
+        if (blob != null) {
+            return try {
+                val wrapKey = keystore.getKey(prefs.getString("alias", null) ?: return null, null) as? SecretKey ?: return null
+                val b = Base64.decode(blob, Base64.NO_WRAP)
+                val c = Cipher.getInstance("AES/GCM/NoPadding")
+                c.init(Cipher.DECRYPT_MODE, wrapKey, GCMParameterSpec(128, b.copyOfRange(0, 12)))
+                c.doFinal(b.copyOfRange(12, b.size)).takeIf { it.size == 32 }
+            } catch (e: Exception) { null }
+        }
+        if (!create) return null
+        val raw = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        val alias = freshAlias("qproof-coins-wrap-")
+        val wrapped = wrap(raw, newKeystoreAes(alias, strongBox))
+        if (!prefs.edit().putString("key", wrapped).putString("alias", alias).commit()) return null
+        raw
+    }
+
+    /** The coins key wrapped again under a new Keystore key (in StrongBox when strongBox is set). */
+    fun rewrap() { synchronized(LOCK) {
+        val old = prefs.getString("alias", null) ?: return
+        val raw = key(create = false) ?: throw AppError("Android couldn't unlock the coins key. Try again.")
+        val alias = freshAlias("qproof-coins-wrap-")
+        if (!prefs.edit().putString("key", wrap(raw, newKeystoreAes(alias, strongBox))).putString("alias", alias).commit()) {
+            throw AppError("The setting couldn't be saved. Try again.")
+        }
+        runCatching { keystore.deleteEntry(old) }
+    } }
+
+    fun seal(plain: String, network: String): String {
+        val key = key(create = true) ?: throw AppError(RECEIPTS_NOT_SAVED)
+        return CoinCipher.seal(key, network, plain, ByteArray(44).also { SecureRandom().nextBytes(it) })
+    }
+
+    /** Null when a sealed file can't be opened (no key, a wrong key, or a changed file): then it counts as unreadable. */
+    fun open(text: String, network: String): String? {
+        if (!text.startsWith(CoinCipher.MAGIC)) return text
+        return try { CoinCipher.open(key(create = false) ?: return null, network, text) } catch (e: Exception) { null }
+    }
 }
 
 class ChainError(message: String) : Exception(message)
@@ -213,6 +331,8 @@ class Chain(
     private val json: Json,
     private val engine: Engine? = null,
     private val prefs: android.content.SharedPreferences? = null,
+    /** The user's Q-Day (a main-network height), passed to the engine with every check; null when none is set. */
+    private val qday: Int? = null,
 ) {
     internal suspend fun get(path: String): String = withContext(Dispatchers.IO) {
         val conn = URL(base.trimEnd('/') + "/" + path).openConnection() as HttpURLConnection
@@ -399,7 +519,7 @@ class Chain(
         }
         val headers = if (network == BitcoinNetwork.mainnet && engine != null) mainnetHeaders() else null
         val history = if (network == BitcoinNetwork.mainnet && engine != null) historyRuns(txs.values.mapNotNull { it.inclusion?.height }.toSet()) else null
-        return ChainData(network.name, tip, roots, txs, anchor, headers, history)
+        return ChainData(network.name, tip, roots, txs, anchor, headers, history, qday)
     }
 
     /**

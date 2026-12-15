@@ -1,3 +1,4 @@
+import LocalAuthentication
 import Foundation
 import Observation
 
@@ -20,15 +21,18 @@ final class AppModel {
 
     private let store = Store()
     var network: BitcoinNetwork { settings.network }
-    private var chain: Chain { Chain(base: settings.server(for: network), network: network) }
+    private var chain: Chain { Chain(base: settings.server(for: network), network: network, qday: settings.qdayHeight) }
 
     // MARK: Start
 
     func bootstrap() async {
         settings = store.loadSettings()
         coins = loadCoins(network)
+        locked = settings.lockOnOpen == true
         keyStored = Keychain.hasSeed()
-        if keyStored {
+        if settings.keyFromWords == true, let saved = settings.savedIdentity {
+            identity = saved   // the key itself comes from the words when it's needed (enterWords)
+        } else if keyStored {
             do { identity = try await Engine.shared.identity(seedHex: try seed()) } catch { startError = error.localizedDescription }
         }
         started = true
@@ -109,11 +113,16 @@ final class AppModel {
         receiptsNotSaved = !store.save(coins: coins, network: network)
     }
 
-    /// The seed, read from the Keychain only for the moment it's needed.
+    /// The seed, read from the Keychain only for the moment it's needed, or, when the key isn't kept on this phone,
+    /// the one rebuilt from the key words for this session.
     private func seed() throws -> String {
         #if DEBUG
         if demo { return Demo.seedHex }
         #endif
+        if settings.keyFromWords == true {
+            guard let wordsSeed else { throw AppError(Self.wordsNeeded) }
+            return wordsSeed
+        }
         guard let seed = Keychain.seed() else {
             throw AppError(Keychain.hasSeed() ? "The saved key couldn't be read. Unlock the phone and try again." : "This phone has no Q-Proof key.")
         }
@@ -175,6 +184,83 @@ final class AppModel {
     var chainServerText: String {
         get { settings.chainServers[network.rawValue] ?? "" }
         set { settings.chainServers[network.rawValue] = newValue.trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
+    // MARK: Where the key is kept, and the lock
+
+    static let wordsNeeded = "Your Q-Proof key isn't kept on this phone. Enter your 24 key words on the Key tab first."
+    /// The key rebuilt from the words, held in memory only until the app goes to the background.
+    @ObservationIgnored private var wordsSeed: String?
+    /// True while the key words entered this session are held (only when the key isn't kept on the phone).
+    private(set) var wordsEntered = false
+    /// True while the app waits for Face ID, Touch ID or the passcode (only when the user turned the lock on).
+    private(set) var locked = false
+
+    var keyOnPhone: Bool { settings.keyFromWords != true }
+
+    /// The key words, checked against this phone's key, then held for this session.
+    func enterWords(_ words: String) async throws {
+        let next = try await Engine.shared.wordsToSeed(words)
+        let id = try await Engine.shared.identity(seedHex: next)
+        guard id == identity else { throw AppError("These key words are for a different Q-Proof key, so they weren't used.") }
+        wordsSeed = next
+        wordsEntered = true
+    }
+
+    /// Stops keeping the key on this phone. The words are checked first, so they are known to bring it back.
+    func keepKeyInWordsOnly(_ words: String) async throws {
+        guard keyOnPhone, let current = identity else { return }
+        let next = try await Engine.shared.wordsToSeed(words)
+        guard try await Engine.shared.identity(seedHex: next) == current else {
+            throw AppError("These key words are for a different Q-Proof key, so nothing was changed.")
+        }
+        settings.savedIdentity = current
+        settings.keyFromWords = true
+        guard store.loadSettings().keyFromWords == true else {
+            settings.keyFromWords = nil
+            throw AppError("Q-Proof couldn't save this setting, so your key is still kept on this phone.")
+        }
+        Keychain.deleteSeed()
+        keyStored = false
+        wordsSeed = next
+        wordsEntered = true
+    }
+
+    /// Keeps the key on this phone again, in the Keychain. Needs the words entered this session.
+    func keepKeyOnPhone() throws {
+        guard !keyOnPhone else { return }
+        guard let wordsSeed else { throw AppError(Self.wordsNeeded) }
+        try Keychain.saveSeed(wordsSeed)
+        keyStored = true
+        settings.keyFromWords = nil
+        settings.savedIdentity = nil
+        self.wordsSeed = nil
+        wordsEntered = false
+    }
+
+    /// Going to the background: the words' key is dropped, and the lock (when on) closes.
+    func wentToBackground() {
+        forgetWords()
+        if settings.lockOnOpen == true { locked = true }
+    }
+
+    func forgetWords() {
+        wordsSeed = nil
+        wordsEntered = false
+    }
+
+    /// Face ID, Touch ID or the passcode. Turning the lock on asks first too, so it's known to work.
+    func unlock(reason: String = "Open Q-Proof") async -> Bool {
+        let context = LAContext()
+        guard (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true else { return false }
+        locked = false
+        return true
+    }
+
+    func setLockOnOpen(_ on: Bool) async {
+        guard on != (settings.lockOnOpen == true) else { return }
+        guard await unlock(reason: on ? "Lock Q-Proof when it opens" : "Stop locking Q-Proof") else { return }
+        settings.lockOnOpen = on ? true : nil
     }
 
     // MARK: Q-Proof key
@@ -460,8 +546,7 @@ final class AppModel {
             throw AppError(said.contains("another receipt") ? "This phone holds another receipt for a coin in this payment, naming another shadow key, so this proof is not passed on." : "Pass on the proof after the payment is confirmed in a block.")
         }
         let data = try JSONEncoder().encode(again)
-        let url = FileManager.default.temporaryDirectory.appending(path: "Q-Proof \(spend.info.txid.prefix(8)).qproof")
-        try data.write(to: url, options: .atomic)
+        let url = try Self.shareFile("Q-Proof \(spend.info.txid.prefix(8)).qproof", data)
         return Handover(file: url, qrParts: try await Engine.shared.toQrParts(String(decoding: data, as: UTF8.self)))
     }
 
@@ -501,8 +586,7 @@ final class AppModel {
                 throw AppError(said.contains("another receipt") ? "This phone holds another receipt for a coin in this payment, naming another shadow key, so this proof is not passed on." : "Pass on the proof after the payment is confirmed in a block.")
             }
             let data = try JSONEncoder().encode(again)
-            let url = FileManager.default.temporaryDirectory.appending(path: "Q-Proof \(spend.info.txid.prefix(8)).qproof")
-            try data.write(to: url, options: .atomic)
+            let url = try Self.shareFile("Q-Proof \(spend.info.txid.prefix(8)).qproof", data)
             return Handover(file: url, qrParts: try await Engine.shared.toQrParts(String(decoding: data, as: UTF8.self)))
         }
         let signed = try await Engine.shared.signSpend(spendHex: spend.txHex, seedHex: try seed(), network: network,
@@ -518,8 +602,7 @@ final class AppModel {
             throw AppError(said.contains("another receipt") ? "This phone holds another receipt for a coin in this payment, naming another shadow key, so this proof is not passed on." : "Pass on the proof after the payment is confirmed in a block.")
         }
         let data = try JSONEncoder().encode(bundle)
-        let url = FileManager.default.temporaryDirectory.appending(path: "Q-Proof \(spend.info.txid.prefix(8)).qproof")
-        try data.write(to: url, options: .atomic)
+        let url = try Self.shareFile("Q-Proof \(spend.info.txid.prefix(8)).qproof", data)
         let parts = try await Engine.shared.toQrParts(String(decoding: data, as: UTF8.self))
         let text = String(decoding: data, as: UTF8.self)
         for c in held { update(c.id) { $0.custodyShared = true; $0.custodyBundle = text } }
@@ -540,8 +623,27 @@ final class AppModel {
         guard let receipt = try await anchored(coin) else { throw AppError("This coin has no receipt.") }
         // The receipt released is the one for the coin whose spend was just proven.
         guard receipt.claim.txid == coin.txid, receipt.claim.vout == coin.vout else { throw AppError("This receipt is for another coin.") }
-        let url = FileManager.default.temporaryDirectory.appending(path: "Q-Proof receipt \(coin.txid.prefix(8)).json")
-        try JSONEncoder().encode(receipt).write(to: url, options: .atomic)
+        return try Self.shareFile("Q-Proof receipt \(coin.txid.prefix(8)).json", JSONEncoder().encode(receipt))
+    }
+
+
+    // MARK: Files to share
+
+    /// Files made for the share sheet live in one folder of their own, encrypted by iOS while the phone is locked.
+    /// Each new one replaces whatever an earlier share left there, and clearShared() empties the folder when the app
+    /// starts, so receipts don't linger on the phone after they're shared.
+    private static let shareDir = FileManager.default.temporaryDirectory.appending(path: "share", directoryHint: .isDirectory)
+
+    static func clearShared() {
+        try? FileManager.default.removeItem(at: shareDir)
+    }
+
+    static func shareFile(_ name: String, _ data: Data) throws -> URL {
+        clearShared()
+        try FileManager.default.createDirectory(at: shareDir, withIntermediateDirectories: true,
+                                                attributes: [.protectionKey: FileProtectionType.complete])
+        let url = shareDir.appending(path: name)
+        try data.write(to: url, options: [.atomic, .completeFileProtection])
         return url
     }
 
@@ -556,9 +658,7 @@ final class AppModel {
         try requireReceipts()
         let items = [Self.backupItem: String(decoding: try JSONEncoder().encode(coins), as: UTF8.self)]
         let text = try await Engine.shared.backupSeal(seedHex: try seed(), network: network, items: items)
-        let url = FileManager.default.temporaryDirectory.appending(path: "Q-Proof backup (\(network.title)).qpbackup")
-        try Data(text.utf8).write(to: url, options: [.atomic, .completeFileProtection])
-        return url
+        return try Self.shareFile("Q-Proof backup (\(network.title)).qpbackup", Data(text.utf8))
     }
 
     func restoreBackup(_ url: URL) async throws -> Int {

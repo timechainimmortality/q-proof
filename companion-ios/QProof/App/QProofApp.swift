@@ -12,12 +12,14 @@ struct QProofApp: App {
                 .preferredColorScheme(.dark)
                 .tint(QP.green)
                 .task {
+                    AppModel.clearShared()   // files left from the last run's share sheet
                     #if DEBUG
                     if Demo.isOn { await model.startDemo(); return }
                     #endif
                     await model.bootstrap()
                 }
                 .onChange(of: phase) { _, now in
+                    if now == .background { model.wentToBackground() }
                     if now == .active, model.started { Task { await model.refresh() } }
                 }
                 // Checks for new Bitcoin blocks every two minutes while the app is in front (blocks come about
@@ -49,8 +51,12 @@ struct RootView: View {
             content
             #endif
         }
+        .overlay {
+            if model.locked { LockView().transition(.opacity) }
+        }
         .animation(QP.gentle, value: model.identity)
         .animation(QP.gentle, value: model.started)
+        .animation(QP.gentle, value: model.locked)
     }
 
     @ViewBuilder
@@ -85,5 +91,32 @@ struct MainTabs: View {
             Tab("Key", systemImage: "key.horizontal", value: 2) { KeyView() }
         }
         .qpMinimizeTabBarOnScroll()
+    }
+}
+
+/// Covers the app until Face ID, Touch ID or the passcode opens it (only when the user turned the lock on).
+struct LockView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
+    @State private var cameBack = false
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            GlowBackground(strength: 0.6)
+            VStack(spacing: 20) {
+                Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(QP.green)
+                Text("Q-Proof is locked").font(.title2.bold())
+                QPButton("Unlock", systemImage: "faceid") { _ = await model.unlock() }
+                    .frame(maxWidth: 280)
+            }
+            .padding(24)
+        }
+        // Asks once when the app comes back to the front; after a cancel, the Unlock button asks again.
+        .task { if phase == .active { _ = await model.unlock() } }
+        .onChange(of: phase) { old, now in
+            if old == .background { cameBack = true }
+            if now == .active, cameBack { cameBack = false; Task { _ = await model.unlock() } }
+        }
     }
 }

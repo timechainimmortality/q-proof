@@ -98,4 +98,29 @@ enum Keychain {
                                     kSecAttrService as String: service, kSecAttrAccount as String: account]
         SecItemDelete(query as CFDictionary)
     }
+
+    // MARK: Coins key
+
+    private static let coinsService = "app.qproof.coins-key"
+
+    /// The 32-byte key, as hex, that the engine seals the coin files with. Kept apart from the Q-Proof seed, on this
+    /// device only, readable only while unlocked, never in backups. Created only when a file is written (create: true).
+    static func coinsKey(create: Bool) -> String? {
+        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                   kSecAttrService as String: coinsService, kSecAttrAccount as String: "seal-v2"]
+        var read = base
+        read[kSecReturnData as String] = true
+        read[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(read as CFDictionary, &item)
+        if status == errSecSuccess, let data = item as? Data, data.count == 32 { return data.map { String(format: "%02x", $0) }.joined() }
+        // Only the Keychain's own "no such item" allows a new key; a locked phone or any other error never replaces one.
+        guard create, status == errSecItemNotFound else { return nil }
+        var bytes = [UInt8](repeating: 0, count: 32)
+        guard SecRandomCopyBytes(kSecRandomDefault, 32, &bytes) == errSecSuccess else { return nil }
+        var add = base
+        add[kSecValueData as String] = Data(bytes)
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess ? bytes.map { String(format: "%02x", $0) }.joined() : nil
+    }
 }
