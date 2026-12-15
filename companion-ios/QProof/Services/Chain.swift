@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Reads Bitcoin data from an Esplora server (mempool.space for the chosen network by default, changeable in
@@ -261,22 +262,80 @@ struct Chain {
             anchor = .init(tip: mainTip, roots: mainRoots)
         }
         let headers = network == .mainnet ? try await mainnetHeaders() : nil
-        let history = network == .mainnet ? try await historyRuns(heights: Set(txs.values.compactMap { $0.inclusion?.height })) : nil
+        let history = network == .mainnet ? await historyRuns(heights: Set(txs.values.compactMap { $0.inclusion?.height })) : nil
         return Engine.ChainData(network: network.rawValue, tip: tip, roots: roots, txs: txs, anchor: anchor, headers: headers, history: history)
     }
 
     private struct HistoryRange: Decodable { struct R: Decodable { let start: Int; let count: Int }; let range: R? }
-    /// Main network: for each block before the engine's checkpoint, the headers from it up to the next pinned block,
-    /// which the engine checks against its pinned hashes (issue #2). Blocks at or above the checkpoint need none.
-    private func historyRuns(heights: Set<Int>) async throws -> [Engine.ChainData.HistoryRun]? {
+    private static let historyCacheKey = "qproof-mainnet-history-v1"
+
+    /// Main network, blocks before the checkpoint (issue #2). For each such height the engine's historyRange names the
+    /// headers to fetch: from that block up to the next block whose height is a multiple of 2016. They come from
+    /// Esplora's block JSON as for the headers above the checkpoint, and the engine accepts them only if they link hash
+    /// by hash to the hash it pins there, so a server can withhold them but not forge them. The chosen server is asked
+    /// first, then the two public ones. A run is kept on the device (headers are public) only when it links within
+    /// itself and another server names the same hash at its top block, so later checks need no fetch. A height whose
+    /// run can't be fetched is left out: the engine then reports only that coin as not yet confirmed.
+    private func historyRuns(heights: Set<Int>) async -> [Engine.ChainData.HistoryRun]? {
         let engine = Engine.shared
         var runs: [Engine.ChainData.HistoryRun] = []
-        for h in heights.sorted() {
-            guard let r = try await engine.call("historyRange", ["height": h], as: HistoryRange.self).range else { continue }
-            let got = try await fetchHeaders(from: r.start, upTo: r.start + r.count - 1, engine: engine)
-            runs.append(.init(start: r.start, headers: got))
+        var cache = UserDefaults.standard.dictionary(forKey: Self.historyCacheKey) as? [String: [String: Any]] ?? [:]
+        var servers: [URL] = []
+        for u in [network == .mainnet ? base : BitcoinNetwork.mainnet.defaultServer] + Self.mainnetServers where !servers.contains(u) { servers.append(u) }
+        for height in heights.sorted() {
+            guard let range = (try? await engine.call("historyRange", ["height": height], as: HistoryRange.self))?.range,
+                  range.count > 0 else { continue }
+            let end = range.start + range.count
+            // A run for a lower height in the same period already covers this one.
+            if runs.contains(where: { $0.start <= range.start && $0.start + $0.headers.count >= end }) { continue }
+            if let kept = cache[String(end - 1)], let start = kept["start"] as? Int, let headers = kept["headers"] as? [String],
+               start <= range.start, start + headers.count == end, Self.linked(headers) {
+                runs.append(.init(start: start, headers: headers))
+                continue
+            }
+            for (i, server) in servers.enumerated() {
+                let chain = Chain(base: server, network: .mainnet)
+                guard let headers = try? await chain.fetchHeaders(from: range.start, upTo: end - 1, engine: engine),
+                      headers.count == range.count, Self.linked(headers) else { continue }
+                runs.append(.init(start: range.start, headers: headers))
+                let other = Chain(base: servers[(i + 1) % servers.count], network: .mainnet)
+                if let top = headers.last, let theirs = try? await other.get("block-height/\(end - 1)"),
+                   String(decoding: theirs, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == Self.blockHash(top) {
+                    cache[String(end - 1)] = ["start": range.start, "headers": headers]
+                    UserDefaults.standard.set(cache, forKey: Self.historyCacheKey)
+                }
+                break
+            }
         }
         return runs.isEmpty ? nil : runs
+    }
+
+    private static func bytes(_ hex: String) -> [UInt8]? {
+        guard hex.count % 2 == 0 else { return nil }
+        var out: [UInt8] = []; out.reserveCapacity(hex.count / 2)
+        var i = hex.startIndex
+        while i < hex.endIndex {
+            let j = hex.index(i, offsetBy: 2)
+            guard let b = UInt8(hex[i..<j], radix: 16) else { return nil }
+            out.append(b); i = j
+        }
+        return out
+    }
+    private static func sha256d(_ b: [UInt8]) -> [UInt8] { Array(SHA256.hash(data: Data(SHA256.hash(data: Data(b))))) }
+    /// The block hash in display order, as Esplora names it.
+    private static func blockHash(_ header: String) -> String? {
+        guard let h = bytes(header), h.count == 80 else { return nil }
+        return sha256d(h).reversed().map { String(format: "%02x", $0) }.joined()
+    }
+    /// True if every header names the hash of the one before it (a cheap check before keeping a run; the engine checks again).
+    private static func linked(_ headers: [String]) -> Bool {
+        var prev: [UInt8]?
+        for hx in headers {
+            guard let h = bytes(hx), h.count == 80 else { return false }
+            if let p = prev, Array(h[4..<36]) != p { return false }
+            prev = sha256d(h)
+        }
+        return true
     }
 
     /// True if any coin at this address was ever spent: its public key is then already public, and a

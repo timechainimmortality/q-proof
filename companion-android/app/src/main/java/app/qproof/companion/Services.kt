@@ -214,7 +214,7 @@ class Chain(
     private val engine: Engine? = null,
     private val prefs: android.content.SharedPreferences? = null,
 ) {
-    private suspend fun get(path: String): String = withContext(Dispatchers.IO) {
+    internal suspend fun get(path: String): String = withContext(Dispatchers.IO) {
         val conn = URL(base.trimEnd('/') + "/" + path).openConnection() as HttpURLConnection
         conn.connectTimeout = 15_000; conn.readTimeout = 15_000
         try {
@@ -272,7 +272,7 @@ class Chain(
     }
 
     /** Fetches the headers at heights first through last from Esplora's block JSON, ten per request, as hex. */
-    private suspend fun fetchHeaders(first: Int, last: Int, engine: Engine): List<String> {
+    internal suspend fun fetchHeaders(first: Int, last: Int, engine: Engine): List<String> {
         val out = mutableListOf<String>()
         var next = first
         while (next <= last) {
@@ -403,20 +403,69 @@ class Chain(
     }
 
     /**
-     * Main network: for each block before the engine's checkpoint, the headers from it up to the next pinned block,
-     * which the engine checks against its pinned hashes (issue #2). Blocks at or above the checkpoint need none.
+     * Main network, blocks before the checkpoint (issue #2). For each such height the engine's historyRange names the
+     * headers to fetch: from that block up to the next block whose height is a multiple of 2016. They come from
+     * Esplora's block JSON as for the headers above the checkpoint, and the engine accepts them only if they link hash by
+     * hash to the hash it pins there, so a server can withhold them but not forge them. The chosen server is asked first,
+     * then the two public ones. A run is kept on the device (headers are public) only when it links within itself and
+     * another server names the same hash at its top block, so later checks need no fetch. A height whose run can't be
+     * fetched is left out: the engine then reports only that coin as not yet confirmed.
      */
     private suspend fun historyRuns(heights: Set<Int>): List<ChainData.HistoryRun>? {
         val engine = engine ?: return null
         val runs = mutableListOf<ChainData.HistoryRun>()
-        for (h in heights.sorted()) {
-            val r = engine.call("historyRange", JsonObject(mapOf("height" to JsonPrimitive(h)))).jsonObject["range"]
-            if (r == null || r is JsonNull) continue
-            val start = r.jsonObject["start"]!!.jsonPrimitive.int
-            val count = r.jsonObject["count"]!!.jsonPrimitive.int
-            runs += ChainData.HistoryRun(start, fetchHeaders(start, start + count - 1, engine))
+        val first = if (network == BitcoinNetwork.mainnet) this.base else BitcoinNetwork.mainnet.defaultServer
+        val servers = listOf(first, BitcoinNetwork.mainnet.defaultServer, "https://blockstream.info/api").distinct()
+        for (height in heights.sorted()) {
+            val range = catching { engine.call("historyRange", JsonObject(mapOf("height" to JsonPrimitive(height)))).jsonObject["range"] }
+            if (range == null || range is JsonNull) continue
+            val start = range.jsonObject["start"]!!.jsonPrimitive.int
+            val count = range.jsonObject["count"]!!.jsonPrimitive.int
+            if (count <= 0) continue
+            val end = start + count
+            // A run for a lower height in the same period already covers this one.
+            if (runs.any { it.start <= start && it.start + it.headers.size >= end }) continue
+            val key = "qproof-mainnet-history-v1-${end - 1}"
+            val kept = prefs?.getString(key, null)?.split(':', limit = 2)?.takeIf { it.size == 2 }?.let { (s, h) ->
+                s.toIntOrNull()?.let { ChainData.HistoryRun(it, h.split(',')) }
+            }
+            if (kept != null && kept.start <= start && kept.start + kept.headers.size == end && linked(kept.headers)) {
+                runs += kept
+                continue
+            }
+            for ((i, server) in servers.withIndex()) {
+                val headers = catching { Chain(server, BitcoinNetwork.mainnet, json).fetchHeaders(start, end - 1, engine) }
+                if (headers == null || headers.size != count || !linked(headers)) continue
+                runs += ChainData.HistoryRun(start, headers)
+                val theirs = catching { Chain(servers[(i + 1) % servers.size], BitcoinNetwork.mainnet, json).get("block-height/${end - 1}") }
+                if (theirs != null && theirs == blockHash(headers.last())) prefs?.edit()?.putString(key, "$start:" + headers.joinToString(","))?.apply()
+                break
+            }
         }
         return runs.ifEmpty { null }
+    }
+
+    private companion object {
+        fun bytes(hex: String): ByteArray? {
+            if (hex.length % 2 != 0) return null
+            return try { ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() } } catch (e: NumberFormatException) { null }
+        }
+        fun sha256d(b: ByteArray): ByteArray = java.security.MessageDigest.getInstance("SHA-256").let { it.digest(it.digest(b)) }
+        /** The block hash in display order, as Esplora names it. */
+        fun blockHash(header: String): String? {
+            val h = bytes(header)?.takeIf { it.size == 80 } ?: return null
+            return sha256d(h).reversed().joinToString("") { "%02x".format(it) }
+        }
+        /** True if every header names the hash of the one before it (a cheap check before keeping a run; the engine checks again). */
+        fun linked(headers: List<String>): Boolean {
+            var prev: ByteArray? = null
+            for (hx in headers) {
+                val h = bytes(hx)?.takeIf { it.size == 80 } ?: return false
+                if (prev != null && !h.copyOfRange(4, 36).contentEquals(prev)) return false
+                prev = sha256d(h)
+            }
+            return true
+        }
     }
 }
 
