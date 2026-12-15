@@ -240,11 +240,11 @@
       "id": "INV 24",
       "source": "history.ts; history-mainnet.ts; custody.ts",
       "symbols": "PinnedHistory; MAINNET_EPOCH_HASHES; verifyCustody",
-      "campaign": "upstream-#2",
-      "status": "bounded",
-      "declarations": "",
+      "campaign": "upstream-#2; QPA-10",
+      "status": "conditional",
+      "declarations": "Completeness.lean:bound_sound,exact_bound_exists,honest_funding_admitted,spent_coin_admitted,merkle_only_excludes_old,extends_merkle_only",
       "statement": "Pre-checkpoint blocks count only through raw headers linking hash-by-hash back from a pinned 2016-block epoch hash; an unshown root block counts as confirmed no later than a confirmed spend of its exact txid.",
-      "open": "Dedicated Lean contract model for backward hash-chain linking and spend-bounded funding height remains open; tested by core/test/pre-checkpoint.test.ts."
+      "open": "Backward hash-by-hash header linking is a premise of the pinned case, not modeled; tested by core/test/pre-checkpoint.test.ts. No refinement of the TypeScript."
     },
     {
       "id": "THM 1",

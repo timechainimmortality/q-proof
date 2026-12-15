@@ -35,8 +35,8 @@ for (const file of files) {
   byFile.set(file, new Set(names));
   declared += names.length;
 }
-assert.equal(files.length, 9);
-assert.equal(declared, 66);
+assert.equal(files.length, 10);
+assert.equal(declared, 72);
 
 let cited = 0;
 for (const claim of ledger.claims) {

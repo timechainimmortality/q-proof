@@ -4,7 +4,7 @@ This directory contains an independent Lean 4 formal verification suite, a machi
 
 ## Scope
 
-- **9 Lean 4 contract models (66 kernel-checked theorems, 0 `sorry`, standard axioms only)** checked under Lean 4.19.0 and Lean 4.35.0 with `-DwarningAsError=true`:
+- **10 Lean 4 contract models (72 kernel-checked theorems, 0 `sorry`, standard axioms only)** checked under Lean 4.19.0 and Lean 4.35.0 with `-DwarningAsError=true`:
   - `Allocation.lean` (7 theorems) — natural-number fan-out allocation, conservation, capacity, and monotonicity (`INV 13`, `INV 14`).
   - `Standing.lean` (5 theorems) — common-view root uniqueness, cutoff exclusion, earlier/unchecked rival exclusion, and funding cutoff (`INV 11`, `THM 1`, `THM 2`).
   - `Context.lean` (2 theorems) — domain-separated framed preimage injectivity (`INV 2`, `INV 3`).
@@ -14,7 +14,8 @@ This directory contains an independent Lean 4 formal verification suite, a machi
   - `Custody.lean` (10 theorems) — custody graph depth/work bounds, conservation, and predecessor budget (`INV 12`–`INV 16`, `THM 3`).
   - `Registry.lean` (10 theorems) — SHA-384 Merkle inclusion, signed head verification, and local successor continuity (`INV 17`–`INV 19`).
   - `Security.lean` (10 theorems) — integrated conditional root standing and positive custody lineage (`INV 11`, `INV 21`, `THM 1`–`THM 3`).
-- **Machine-checked `CORE.md` claim ledger (`CLAIM-LEDGER.json`, `verify-ledger.mjs`)**: Maps all 27 specifications (`INV 1`–`INV 24`, `THM 1`–`THM 3`) to source symbols, Lean theorem declarations (17 conditional, 10 bounded), and open verification obligations, and enforces byte-for-byte parity between `core/src/*.ts` and `app/blue_modules/qproof/core/` via `MANIFEST.json`.
+  - `Completeness.lean` (6 theorems) — funding-evidence completeness for honest coins: every coin funded at or below the cutoff, including coins funded before the checkpoint and coins shown only through a confirmed spend, derives an admissible funding bound, and the derived bound never understates the funding height (`INV 24`).
+- **Machine-checked `CORE.md` claim ledger (`CLAIM-LEDGER.json`, `verify-ledger.mjs`)**: Maps all 27 specifications (`INV 1`–`INV 24`, `THM 1`–`THM 3`) to source symbols, Lean theorem declarations (18 conditional, 9 bounded), and open verification obligations, and enforces byte-for-byte parity between `core/src/*.ts` and `app/blue_modules/qproof/core/` via `MANIFEST.json`.
 - **Targeted core hardening patches** (preserving existing wire formats, algorithms, and Type B/C compatibility):
   - `core/src/standing.ts`: Enforce `policyProblem(policy, headers)`, safe integer `fundingHeight`, bounded default work budget (`policy.maxWork`), and fail-closed `conflicts-unknown` on malformed `candidates.receipts` at the exported `rootStanding` boundary.
   - `core/src/canonical.ts`: Reject unpaired surrogates in object keys, sparse/decorated arrays, non-plain objects, and non-enumerable property substitutions in `canonical` and `hasExactKeys`.
@@ -43,7 +44,7 @@ The Lean 4 files prove abstract contract properties with explicit cryptographic,
 # 1. Verify CORE.md claim ledger, Lean theorem inventory, and wallet core mirror parity
 node core/formal/verify-ledger.mjs
 
-# 2. Type-check all 9 Lean 4 files with warnings as errors (Lean 4.19.0 or 4.35.0)
+# 2. Type-check all 10 Lean 4 files with warnings as errors (Lean 4.19.0 or 4.35.0)
 for f in core/formal/*.lean; do lean -DwarningAsError=true "$f"; done
 
 # 3. Run deterministic allocation and canonical JSON replays
