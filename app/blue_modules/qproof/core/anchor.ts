@@ -39,6 +39,8 @@ export type AnchorResult =
    whether this receipt is earlier than some height H must treat unchecked <= H as unknown. */
 
 export async function verifyAnchor(receipt: Receipt, headers: HeaderSource, minAnchorDepth: number): Promise<AnchorResult> {
+  if (!Number.isSafeInteger(minAnchorDepth) || minAnchorDepth < 1 || minAnchorDepth > 10_000)
+    return { ok: false, reason: 'Invalid timestamp confirmation depth', unchecked: 0 };
   const a = receipt.anchor;
   if (!a) return { ok: false, reason: 'No timestamp', unchecked: null };
   try {
@@ -50,6 +52,7 @@ export async function verifyAnchor(receipt: Receipt, headers: HeaderSource, minA
     const atts = bitcoinAttestations(proof, fromHex(digest));
     let tip: number;
     try { tip = await headers.tipHeight(); } catch { return { ok: false, reason: 'Header source failed', unchecked: 0 }; }
+    if (!Number.isSafeInteger(tip) || tip < 0) return { ok: false, reason: 'Invalid header tip', unchecked: 0 };
     let best: number | null = null;
     let unknownBelow: number | null = null; // least height we could not check
     for (const { height, message } of atts) {

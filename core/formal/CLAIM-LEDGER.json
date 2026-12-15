@@ -1,0 +1,280 @@
+{
+  "baseline": "f651f74499a65582e689f4c3905ec2af353762c9",
+  "spec_blob": "1dd04aa4076d613bb422b3d797bebf2a7f4eba08",
+  "semantics": {
+    "conditional": "Lean contract lemma(s) for scoped claim with explicit premises; no implementation refinement",
+    "bounded": "Native tests, source inspection and/or bounded replay; no complete kernel proof"
+  },
+  "claims": [
+    {
+      "id": "INV 1",
+      "source": "canonical.ts",
+      "symbols": "canonical; hasExactKeys",
+      "campaign": "QPA-03",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "Injectivity for accepted inert JSON values up to semantic object-member equality; integers safe, Unicode scalar strings, bounded dense arrays and plain records.",
+      "open": "Full encoder/decoder refinement, arbitrary JavaScript objects and cross-runtime parsing remain open."
+    },
+    {
+      "id": "INV 2",
+      "source": "hash.ts; receipt.ts; custody.ts; registry.ts",
+      "symbols": "fingerprintHex; receiptContext; custodyContext; HEAD_PREFIX",
+      "campaign": "QPA-03,04,08",
+      "status": "conditional",
+      "declarations": "Context.lean:frame_injective,distinct_contexts_distinct_frames",
+      "statement": "Different purpose tags yield distinct abstract framed preimages; legacy v1/v2 alias uses signed format; registry uses separate prefix.",
+      "open": "Actual byte refinement and collision/security of digest constructions remain assumptions."
+    },
+    {
+      "id": "INV 3",
+      "source": "shadow-key.ts",
+      "symbols": "shadowSign; shadowVerify",
+      "campaign": "QPA-03,04",
+      "status": "conditional",
+      "declarations": "Context.lean:distinct_contexts_distinct_frames; ReceiptBinding.lean:authorization_from_observed_signing",
+      "statement": "Context substitution requires a signature forgery under the fixed encoding and key algorithm.",
+      "open": "Primitive security and independent ACVP/side-channel validation open."
+    },
+    {
+      "id": "INV 4",
+      "source": "network.ts; receipt.ts; custody.ts; policy.ts",
+      "symbols": "verifyReceiptSignatures; transferProblem; policyProblem",
+      "campaign": "QPA-04",
+      "status": "conditional",
+      "declarations": "ReceiptBinding.lean:matched_network_unique",
+      "statement": "Signed receipt/link network matches caller's network; a changed signed network changes the admitted preimage.",
+      "open": "Correct chain/network selection, cryptographic binding and separate registry network assumptions."
+    },
+    {
+      "id": "INV 5",
+      "source": "receipt.ts; ecc.ts; shadow-key.ts",
+      "symbols": "verifyReceiptSignatures; bindingText; receiptDigest",
+      "campaign": "QPA-04",
+      "status": "conditional",
+      "declarations": "ReceiptBinding.lean:matched_outpoint_unique,binding_change_excluded,signed_pair_change_excluded,receipt_recombination_excluded,authorization_from_observed_signing",
+      "statement": "The verified pair binds exact admitted claim and Bitcoin signature to the observed output under explicit collision/forgery assumptions.",
+      "open": "BIP-322 sighash independent refinement, primitive qualification and historical ownership are separate."
+    },
+    {
+      "id": "INV 6",
+      "source": "ots.ts",
+      "symbols": "bitcoinAttestations; readTree; evaluatePath",
+      "campaign": "QPA-05",
+      "status": "conditional",
+      "declarations": "Timestamp.lean:eval_path_append",
+      "statement": "Each admitted abstract path composes from the expected digest; bounded native parser/path replay.",
+      "open": "Binary parser refinement and official OTS client interoperability open."
+    },
+    {
+      "id": "INV 7",
+      "source": "ots.ts",
+      "symbols": "applyOp; readTree",
+      "campaign": "QPA-05",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "Parser admits SHA-256, append, prepend operations within byte/depth/message bounds.",
+      "open": "Full grammar proof and strict varuint compatibility remain open."
+    },
+    {
+      "id": "INV 8",
+      "source": "headers.ts",
+      "symbols": "ValidatedHeaderChain.append; retargetBits; targetFromBits",
+      "campaign": "QPA-06",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "Pinned checkpoint, linkage, work and mainnet difficulty arithmetic under valid observation assumptions.",
+      "open": "MTP, future time, version/context checks and global best-chain discovery remain open."
+    },
+    {
+      "id": "INV 9",
+      "source": "anchor.ts; ots.ts",
+      "symbols": "verifyAnchor; bitcoinAttestations; prunedProof",
+      "campaign": "QPA-05,06",
+      "status": "conditional",
+      "declarations": "Timestamp.lean:earliest_height_unique,selected_branch_retains_eligibility,wrong_root_excluded,same_height_reorg_excluded",
+      "statement": "Earliest eligible verified root height under one consistent chain view; reported unsigned hints do not determine eligibility.",
+      "open": "Temporal binding, stable historical prefix and observation snapshot required."
+    },
+    {
+      "id": "INV 10",
+      "source": "spv.ts; headers.ts",
+      "symbols": "confirmations; merkleRootAt; tipHeight",
+      "campaign": "QPA-06",
+      "status": "conditional",
+      "declarations": "Chain.lean:confirmed_not_future,confirmation_depth_iff,confirmation_inclusion_block",
+      "statement": "Transaction inclusion and positive depth on selected chain under authenticated root and valid proof assumptions.",
+      "open": "SPV alone cannot establish consensus validity or current UTXO status."
+    },
+    {
+      "id": "INV 11",
+      "source": "standing.ts",
+      "symbols": "rootStanding; effective candidate set",
+      "campaign": "QPA-02,09",
+      "status": "conditional",
+      "declarations": "Standing.lean:shared_view_unique; Security.lean:same_universe_unique,different_effective_views_can_disagree",
+      "statement": "At most one key in a common effective candidate universe including each presented root, with the same chain/policy.",
+      "open": "One base source answer can yield different effective views. Completeness or historical cutoff security is separate."
+    },
+    {
+      "id": "INV 12",
+      "source": "standing.ts",
+      "symbols": "rootStanding; byKey; seen",
+      "campaign": "QPA-01,02,09",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "Minima/order result under a stable view, same admitted observations and fixed budget outcomes; issue/height hints do not rank roots.",
+      "open": "Duplicate observations and resource guards matter; signatures and malformed or mutated fields may change admission."
+    },
+    {
+      "id": "INV 13",
+      "source": "custody.ts",
+      "symbols": "allocate; evalLink",
+      "campaign": "QPA-02,07",
+      "status": "conditional",
+      "declarations": "Allocation.lean:allocate_sum,allocate_prefix,allocate_fee; Custody.lean:allocate_max,selected_budget,envelope_loss",
+      "statement": "Per-link output sum min(total,capacity); conditional selected-grant envelope for compatible independently signed rows.",
+      "open": "Transaction-wide accounting and re-enrollment require versioned policy; no summed independent grants."
+    },
+    {
+      "id": "INV 14",
+      "source": "custody.ts",
+      "symbols": "allocate; verifyCustody",
+      "campaign": "QPA-02,07,09",
+      "status": "conditional",
+      "declarations": "Allocation.lean:grant_bound,grant_monotone; Custody.lean:grant_mono; Security.lean:positive_grant_requires_positive_total",
+      "statement": "For admitted exact nonnegative values, local grant monotonicity/bounds with standing input no greater than claimed input.",
+      "open": "Full DAG induction tied to actual implementation, safe arithmetic under valid BTC inputs, consistent view and caller accounting."
+    },
+    {
+      "id": "INV 15",
+      "source": "custody.ts",
+      "symbols": "verifyCustody expect.txid/vout/recipient_key_id",
+      "campaign": "QPA-04,09",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "Verdict bound to requested txid and output index; recipient checked when supplied.",
+      "open": "Caller must supply actual expected payment independently; inspector defaults are not payment authorization."
+    },
+    {
+      "id": "INV 16",
+      "source": "custody.ts; standing.ts; ots.ts",
+      "symbols": "charge; memo; maxDepth; MAX_CANDIDATES; rootStanding",
+      "campaign": "QPA-05,07,09",
+      "status": "conditional",
+      "declarations": "Custody.lean:cached_path_excluded,child_path_bound",
+      "statement": "Patched path limit includes presented link and cached subtree depth; bounded signature-work and proof sizes.",
+      "open": "Not a complete global time/memory bound; callback/source behavior and all parsing costs separate."
+    },
+    {
+      "id": "INV 17",
+      "source": "registry.ts",
+      "symbols": "verifyHead; verifyHeadSuccessor",
+      "campaign": "QPA-08",
+      "status": "conditional",
+      "declarations": "Registry.lean:successor_binds_parent",
+      "statement": "Verify signed head under independently supplied pinned ML-DSA key; optional local adjacent-head authentication.",
+      "open": "TOFU, key rotation, global equivocation, freshness and signing infrastructure remain open."
+    },
+    {
+      "id": "INV 18",
+      "source": "registry.ts",
+      "symbols": "verifyInclusion; leafHash",
+      "campaign": "QPA-08",
+      "status": "conditional",
+      "declarations": "Registry.lean:steps_le_fuel,path_at_most_eight,width_after_eight,leaf_node_tag_distinct,index_sequence_in_range",
+      "statement": "Exact bounded shape, direction, sequence and root checks for current ledger schema.",
+      "open": "Cryptographic collision resistance and end-to-end parser/algorithm refinement open."
+    },
+    {
+      "id": "INV 19",
+      "source": "registry.ts",
+      "symbols": "verifyRecord",
+      "campaign": "QPA-08",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "Record digest equals independently computed expected digest; head/inclusion validated.",
+      "open": "No proof of record completeness, wall-clock truth or historical standing from signature alone."
+    },
+    {
+      "id": "INV 20",
+      "source": "policy.ts; standing.ts; custody.ts",
+      "symbols": "policyProblem; rootStanding; verifyCustody",
+      "campaign": "QPA-06,09",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "Mainnet requires declared validated header source except explicit test override; direct root boundary patched.",
+      "open": "Kind tag cannot authenticate an arbitrary source implementation; actual trusted chain assumption and test-network distinctions remain."
+    },
+    {
+      "id": "INV 21",
+      "source": "policy.ts; standing.ts; anchor.ts; spv.ts",
+      "symbols": "policyProblem; rootStanding; verifyAnchor; confirmations",
+      "campaign": "QPA-05,06,09",
+      "status": "conditional",
+      "declarations": "Chain.lean:confirmation_depth_iff; Timestamp.lean:insufficient_depth_excluded; Security.lean:missing_cutoff_excluded",
+      "statement": "Positive depth and valid policy required at root/custody decision boundaries; direct root admission now checked.",
+      "open": "Caller-supplied funding height must be SPV checked and mature; policy source and snapshot are trusted inputs."
+    },
+    {
+      "id": "INV 22",
+      "source": "custody.ts",
+      "symbols": "evalLink; linksFor; MAX_LINKS_PER_TX",
+      "campaign": "QPA-07,09",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "Visible valid same-sender overlap invalidates both under admitted resource bounds; unrelated signer does not trigger overlap veto.",
+      "open": "Unrelated records can exhaust list limits; invisible conflicts and recipient/caller semantics remain local."
+    },
+    {
+      "id": "INV 23",
+      "source": "custody.ts; companion/src/companion.ts",
+      "symbols": "verifyCustody expect.payee_scripts",
+      "campaign": "QPA-07,09",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "When supplied, actual output script must belong to caller's independently provided payee script set.",
+      "open": "Optional guard; script control/unique owner and expected txid/recipient are caller obligations."
+    },
+    {
+      "id": "INV 24",
+      "source": "history.ts; history-mainnet.ts; custody.ts",
+      "symbols": "PinnedHistory; MAINNET_EPOCH_HASHES; verifyCustody",
+      "campaign": "upstream-#2",
+      "status": "bounded",
+      "declarations": "",
+      "statement": "Pre-checkpoint blocks count only through raw headers linking hash-by-hash back from a pinned 2016-block epoch hash; an unshown root block counts as confirmed no later than a confirmed spend of its exact txid.",
+      "open": "Dedicated Lean contract model for backward hash-chain linking and spend-bounded funding height remains open; tested by core/test/pre-checkpoint.test.ts."
+    },
+    {
+      "id": "THM 1",
+      "source": "standing.ts; anchor.ts; policy.ts",
+      "symbols": "rootStanding",
+      "campaign": "QPA-02,05,06,09",
+      "status": "conditional",
+      "declarations": "Security.lean:historical_cutoff_no_takeover,visible_earlier_owner_no_takeover,unresolved_earlier_owner_blocks; Timestamp.lean:historical_cutoff_excludes_late_receipt",
+      "statement": "Late rival excluded by stable pre-compromise cutoff or a visible eligible earlier owner observation; unresolved earlier rival blocks positive decision.",
+      "open": "Assume no rival pre-compromise receipt, signature security, temporal binding, stable prefix, actual admitted cutoff and appropriate evidence."
+    },
+    {
+      "id": "THM 2",
+      "source": "standing.ts; custody.ts",
+      "symbols": "rootStanding; ownership",
+      "campaign": "QPA-02,07,09",
+      "status": "conditional",
+      "declarations": "Security.lean:owner_stands_given_all_guards,missing_cutoff_excluded",
+      "statement": "Honest key stands given valid receipt, least verified anchor, funded cutoff, all rival/unknown guards and successful resource evaluation.",
+      "open": "Honest availability is conditional on admissible policy, usable evidence and no resource denial; zero standing cannot imply theft."
+    },
+    {
+      "id": "THM 3",
+      "source": "custody.ts; spv.ts; standing.ts",
+      "symbols": "verifyCustody; evalLink; ownership",
+      "campaign": "QPA-02,06,07,09",
+      "status": "conditional",
+      "declarations": "Security.lean:positive_grant_requires_positive_total,positive_sum_has_positive_input,positive_lineage; Custody.lean:selected_budget",
+      "statement": "Positive grant has an authenticated positive predecessor path under local-step/rank premises; partially standing output may include other nonstanding roots.",
+      "open": "Global conservation, exact per-output attribution, local evidence consistency, full evaluator refinement and cryptographic/consensus assumptions remain open."
+    }
+  ]
+}

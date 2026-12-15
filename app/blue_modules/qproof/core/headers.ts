@@ -41,7 +41,7 @@ export interface HeaderSource {
 
 const sha256d = (b: Uint8Array) => sha256(sha256(b));
 const u32 = (b: Uint8Array, i: number) => Buffer.from(b).readUInt32LE(i);
-const POW_LIMIT = 0xffffn << 208n; // mainnet consensus powLimit: 0x00000000ffff0000…0000
+const POW_LIMIT = (1n << 224n) - 1n; // mainnet consensus powLimit; compact representation is 0x1d00ffff
 const TIMESPAN = 14 * 24 * 60 * 60;
 const INTERVAL = 2016;
 
@@ -83,13 +83,17 @@ export class ValidatedHeaderChain implements HeaderSource {
   readonly base: number;
 
   constructor(checkpoint: Checkpoint, expectedHash: string) {
-    if (checkpoint.height % INTERVAL !== 0) throw new Error('Checkpoint must start a difficulty period');
+    if (!Number.isSafeInteger(checkpoint.height) || checkpoint.height < 0 || checkpoint.height % INTERVAL !== 0) throw new Error('Checkpoint must start a difficulty period');
     const h = fromHex(checkpoint.header);
     if (h.length !== 80) throw new Error('Header must be 80 bytes');
     const hash = sha256d(h);
     if (toHex(Uint8Array.from(hash).reverse()) !== expectedHash) throw new Error('Checkpoint header does not match the pinned hash');
+    const bits = u32(h, 72);
+    const target = targetFromBits(bits);
+    if (target <= 0n || target > POW_LIMIT || BigInt('0x' + toHex(Uint8Array.from(hash).reverse())) > target)
+      throw new Error('Checkpoint lacks valid mainnet proof of work');
     this.base = checkpoint.height;
-    this.chain.push({ hash, merkle: h.subarray(36, 68), time: u32(h, 68), bits: u32(h, 72) });
+    this.chain.push({ hash, merkle: h.subarray(36, 68), time: u32(h, 68), bits });
   }
 
   get tip(): number { return this.base + this.chain.length - 1; }
@@ -108,10 +112,11 @@ export class ValidatedHeaderChain implements HeaderSource {
       const expected = height % INTERVAL === 0 ? retargetBits(prev.bits, at(height - INTERVAL).time, prev.time) : prev.bits;
       if (bits !== expected) throw new Error('Header ' + height + ' has wrong difficulty'); // (c)
       const hash = sha256d(h);
-      if (BigInt('0x' + toHex(Uint8Array.from(hash).reverse())) > targetFromBits(bits)) throw new Error('Header ' + height + ' lacks proof of work'); // (b)
+      const target = targetFromBits(bits);
+      if (target <= 0n || target > POW_LIMIT || BigInt('0x' + toHex(Uint8Array.from(hash).reverse())) > target) throw new Error('Header ' + height + ' lacks proof of work'); // (b)
       staged.push({ hash, merkle: h.subarray(36, 68), time: u32(h, 68), bits });
     }
-    this.chain.push(...staged);
+    this.chain = this.chain.concat(staged);
   }
 
   /** Block hash at `height` in display order, or null. */
@@ -122,6 +127,7 @@ export class ValidatedHeaderChain implements HeaderSource {
 
   /** Total proof of work of the headers above `height` (sum of 2^256 / (target + 1)). */
   workAbove(height: number): bigint {
+    if (!Number.isSafeInteger(height) || height < this.base || height > this.tip) throw new Error('Work query outside the held chain');
     let w = 0n;
     for (let i = Math.max(height - this.base + 1, 1); i < this.chain.length; i++) w += (1n << 256n) / (targetFromBits(this.chain[i].bits) + 1n);
     return w;
@@ -158,10 +164,12 @@ export class TrustedHeaders implements HeaderSource {
 }
 
 /**
- * Reorg handling for callers. `fetch(start, count)` returns raw headers from a source. Finds the
- * last height where `chain` and the source agree (comparing hashes at most `maxDepth` back from the tip),
- * builds the source's branch from there on a clone, and returns the clone when its work above the fork point
- * exceeds the current chain's; otherwise returns `chain` unchanged. `sourceHashAt` gives the source's block hash.
+ * Reorg handling for callers. A lagging source on the held chain leaves it unchanged.
+ * Otherwise search no more than maxDepth blocks below the held tip, and validate the
+ * complete offered suffix on a clone. Incomplete or inconsistent offers throw; the
+ * caller may retain its old chain but must not mark the failed refresh as successful.
+ * Equal work keeps the held chain. These observations are local to the sampled source,
+ * not a guarantee of global best-chain discovery.
  */
 export async function switchToHeavier(
   chain: ValidatedHeaderChain,
@@ -170,20 +178,30 @@ export async function switchToHeavier(
   fetch: (start: number, count: number) => Promise<string[]>,
   maxDepth = 144,
 ): Promise<ValidatedHeaderChain> {
-  let fork = Math.min(chain.tip, sourceTip);
-  for (let back = 0; fork > chain.base && back <= maxDepth; back++, fork--) {
-    if ((await sourceHashAt(fork)) === chain.hashAt(fork)) break;
+  if (!Number.isSafeInteger(sourceTip) || sourceTip < chain.base ||
+      !Number.isSafeInteger(maxDepth) || maxDepth < 0) throw new Error('Invalid source tip or reorg depth');
+  const startHeight = Math.min(chain.tip, sourceTip);
+  const initial = await sourceHashAt(startHeight);
+  if (initial !== null && initial === chain.hashAt(startHeight) && sourceTip <= chain.tip) return chain;
+  const floor = Math.max(chain.base, chain.tip - maxDepth);
+  let fork = startHeight;
+  for (; fork >= floor; fork--) {
+    const hash = fork === startHeight ? initial : await sourceHashAt(fork);
+    if (hash !== null && hash === chain.hashAt(fork)) break;
   }
-  if ((await sourceHashAt(fork)) !== chain.hashAt(fork)) throw new Error('No common block with the source within ' + maxDepth + ' blocks');
-  if (fork === chain.tip && sourceTip <= chain.tip) return chain;
+  if (fork < floor) throw new Error('No common block with the source within ' + maxDepth + ' blocks');
   const candidate = chain.clone();
   candidate.truncate(fork);
   for (let start = fork + 1; start <= sourceTip; ) {
-    const batch = await fetch(start, Math.min(2016, sourceTip - start + 1));
-    if (!batch.length) break;
+    const count = Math.min(2016, sourceTip - start + 1);
+    const batch = await fetch(start, count);
+    if (!Array.isArray(batch) || batch.length === 0 || batch.length > count)
+      throw new Error('Incomplete or oversized header batch');
     candidate.append(batch);
     start += batch.length;
   }
-  if (fork === chain.tip) return candidate; // a plain extension
+  const offeredTip = await sourceHashAt(sourceTip);
+  if (candidate.tip !== sourceTip || offeredTip === null || candidate.hashAt(sourceTip) !== offeredTip)
+    throw new Error('Offered header tip changed or did not match');
   return candidate.workAbove(fork) > chain.workAbove(fork) ? candidate : chain;
 }

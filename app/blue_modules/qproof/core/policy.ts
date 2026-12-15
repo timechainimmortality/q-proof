@@ -26,9 +26,9 @@ export interface Policy {
    * verifier's Q-Day). Null when the verifier sets none.
    */
   cutoffHeight: number | null;
-  /** Blocks needed on top of a timestamp's block before it counts. At least 1; default 6. */
+  /** Confirmations including the timestamp's own block before it counts. At least 1; default 6. */
   minAnchorDepth: number;
-  /** Blocks needed on top of a transaction's block before custody passes through it. At least 1; default 6. */
+  /** Confirmations including the transaction's own block before custody passes through it. At least 1; default 6. */
   minConfirmations: number;
   /** Longest custody chain followed. Default 64. */
   maxDepth: number;

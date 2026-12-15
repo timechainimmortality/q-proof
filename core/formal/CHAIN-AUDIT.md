@@ -1,0 +1,35 @@
+# QPA-06: Bitcoin header, SPV and historical chain-view audit
+
+**Status: PASS. Native Core 31.3 regtest, all 57 core tests, TypeScript, eight Lean declarations and synchronized mirrors passed.** Upstream Q-Proof baseline `a87198d203ce30a7cd6c1361e1fa200554266688`. Independent QPA-05 established the stable historical-prefix premise; this branch examines chain observations. All native experiments are disposable, isolated regtest. No production wallets, funds or mainnet network calls.
+
+## Bitcoin Core reference
+
+Reference source: Bitcoin Core 31.3, commit `107ecee166a4ddf7acb8d9cc9b8627888becea91`:
+
+- [pow.cpp](https://github.com/bitcoin/bitcoin/blob/107ecee166a4ddf7acb8d9cc9b8627888becea91/src/pow.cpp): compact target admission, exact retarget, clamp and work check.
+- [arith_uint256.cpp](https://github.com/bitcoin/bitcoin/blob/107ecee166a4ddf7acb8d9cc9b8627888becea91/src/arith_uint256.cpp) and [chain.cpp](https://github.com/bitcoin/bitcoin/blob/107ecee166a4ddf7acb8d9cc9b8627888becea91/src/chain.cpp): compact encoding and per-block work.
+- [chainparams.cpp](https://github.com/bitcoin/bitcoin/blob/107ecee166a4ddf7acb8d9cc9b8627888becea91/src/kernel/chainparams.cpp): exact mainnet powLimit.
+- [pow_tests.cpp](https://github.com/bitcoin/bitcoin/blob/107ecee166a4ddf7acb8d9cc9b8627888becea91/src/test/pow_tests.cpp): four published mainnet retarget vectors.
+- [validation.cpp](https://github.com/bitcoin/bitcoin/blob/107ecee166a4ddf7acb8d9cc9b8627888becea91/src/validation.cpp): contextual header checks include median-time-past, future-time and version rules beyond Q-Proof's link/difficulty/PoW predicate.
+
+## Findings and proposed changes
+
+**Complete source refresh:** The old selection helper stops on an empty batch, and an incomplete extension can be returned as a fresh chain. The proposed patch rejects incomplete/oversized batches, checks the offered tip hash, retains the held chain on equal or smaller work, and explicitly bounds search depth from the held tip. A lagging source that matches an ancestor remains a harmless no-op. The original test of an empty competing offer now expects a failed refresh, and real lighter/equal/heavier selection is exercised via a symbolic adapter. Callers must distinguish unsuccessful refresh from successful validation. The explorer's additional advertised-height check can still reject a valid heavier-but-shorter held branch; address that separately after agreeing on caller behavior. No claim of globally best chain follows from a single source.
+
+**Header admission:** The original constant was the decoded compact target `0x1d00ffff`, not Core's full mainnet powLimit; both cap to the same compact representation. The proposed patch uses the exact constant and checks nonzero/in-range PoW for both the pinned checkpoint and extensions, validates checkpoint/work-query heights, and preserves all-or-none append. The checkpoint hash remains an independent trust input. Mainnet header validation still implements link, work and difficulty checks; it is not equivalent to Bitcoin Core contextual validation. MTP, future-time and version rules remain explicit gaps; validating MTP at a non-genesis checkpoint requires preceding header history or a suitably trusted context.
+
+**SPV observation:** Refuse nonintegral, negative, nonfinite, or nonrepresentable confirmation observations. Use arithmetic division when folding the position bits and define depth as including the containing block. This is boundary hardening; ordinary valid chain observations are unchanged. An inclusion proof is historical membership on the chosen chain, not a claim of current unspentness. The 64-byte non-witness transaction exclusion remains in force. Header and proof observations need a consistent snapshot across a verification; the branch does not change all asynchronous callers to snapshot semantics.
+
+**Historical cutoff:** A locally retained height/hash pair can detect a changed or missing Q-Day block on a later view. Under authenticated hash linkage, matching that block identity preserves its prefix. The Lean contract exposes that assumption explicitly. The real genesis/block-one fixture exercises a retained clone and loss/restoration of the pinned identity. Production pin capture, persistence, trusted approval and reorg policy are deliberately left to a follow-up; no policy field or wire format is changed.
+
+## Verification design
+
+1. Independent BigInt target/retarget oracle and four historical Core unit-test vectors, comparing Q-Proof arithmetic over valid positive targets and clamped periods.
+2. Real mainnet genesis and block-one static headers; checkpoint/work bounds, atomic append and malformed source refresh regressions.
+3. 432 complete-offer selection cases with an explicitly symbolic adapter; these check the actual async selection control flow and held-work preservation, not PoW admission for the symbolic branches.
+4. Isolated native Bitcoin Core 31.3 regtest: independently compute Merkle branches from Core's block transaction lists using Node/OpenSSL SHA-256, compare with Core confirmations and `verifytxoutproof`, check header hashes and seven chainwork increments, invalidate a block and mine an alternate block at the same height, and verify that old inclusion evidence loses eligibility. Core regtest uses different difficulty rules; the test intentionally uses a declared trusted header source and does not pass regtest headers through the mainnet validator.
+5. Eight kernel-checked Lean declarations: confirmation depth equivalence and exclusion, strictly heavier selection and retained work, and changed/retained cutoff pins under common-prefix authentication. No cryptographic or consensus proof is claimed.
+
+## Reproduce
+
+CI uses upstream lockfiles, checksum-pinned Lean 4.19.0 and Bitcoin Core 31.3. Set QPA_BITCOIND and QPA_BITCOIN_CLI to the extracted absolute binary paths for the isolated native test; the test refuses non-regtest chain information and uses a temporary data directory. Without these environment variables the native test is explicitly skipped. The first CI run 49289163830 passed all 57 runtime tests and eight Lean declarations but failed TypeScript on a fixture Buffer type. The type annotation was corrected. The independently inspected [run 49289376306](https://github.com/patrickdugan/q-proof/actions/runs/49289376306), job 151652465979, passed at `5314451e3c893d9f975476b86391a1bb7d34f217`: 3,584 target vectors, 39,424 retarget comparisons, four Core reference vectors, 432 symbolic selection cases, seven native chainwork comparisons, four positive SPV checks and four old-proof rejections (two Q-Proof, two Core). The old and replacement block were at height 102. No tests skipped. Lean reported only standard foundations (`propext`, `Quot.sound`, `Classical.choice`), no `sorryAx`. See the workflow for checksums and exact commands. The app mirror and manifest are synchronized; regenerated mobile/explorer release bundles are outside this patch. This is a draft on the contributor fork, with no upstream notification, deployment or merge.

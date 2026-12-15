@@ -41,11 +41,14 @@ export async function confirmations(txHex: string, txid: string, inclusion: TxIn
     for (const sibling of branch) {
       if (!HEX64.test(sibling)) return 0;
       node = index & 1 ? sha256d(concat(internal(sibling), node)) : sha256d(concat(node, internal(sibling)));
-      index >>= 1;
+      index = Math.floor(index / 2);
     }
     const root = await headers.merkleRootAt(height);
     if (!root || !bytesEqual(node, root)) return 0;
-    return Math.max(0, (await headers.tipHeight()) - height + 1);
+    const tip = await headers.tipHeight();
+    if (!Number.isSafeInteger(tip) || tip < height) return 0;
+    const depth = tip - height + 1;
+    return Number.isSafeInteger(depth) ? depth : 0;
   } catch {
     return 0;
   }

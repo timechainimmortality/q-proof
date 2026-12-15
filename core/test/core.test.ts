@@ -438,11 +438,10 @@ test('reorg handling keeps the heavier chain (switchToHeavier)', async () => {
   assert.equal(extended.tip, 1);
   // A source on the same chain: nothing changes.
   assert.equal(await switchToHeavier(full, 1, hashes(full), async () => []), full);
-  // A source whose block 1 differs and that carries less work: our heavier chain stays.
+  // An incomplete competing offer is a failed refresh, and the held chain stays intact.
   const other = async (h: number) => (h === 0 ? GEN : '11'.repeat(32));
-  const kept = await switchToHeavier(full, 1, other, async () => []);
-  assert.equal(kept, full);
-  assert.equal(kept.tip, 1);
+  await assert.rejects(switchToHeavier(full, 1, other, async () => []), /Incomplete/);
+  assert.equal(full.tip, 1);
 });
 
 test('two-hash fingerprints: SHA-256 and SHA3-256 side by side, salted, never mixed', () => {

@@ -142,7 +142,11 @@ async function cleanAnchor(r: Receipt, chain: ChainData): Promise<{ anchor: { ty
   const v = await verifyAnchor({ ...bare, anchor: { type: 'opentimestamps', digest: a.digest, proof: a.proof } } as Receipt, headers, depth);
   if (!v.ok) return null;
   let proof: string;
-  try { proof = b64(prunedProof(Uint8Array.from(Buffer.from(a.proof, 'base64')), fromHex(expected, 32), v.height)); } catch { return null; }
+  try {
+    const root = await headers.merkleRootAt(v.height);
+    if (root === null) return null;
+    proof = b64(prunedProof(Uint8Array.from(Buffer.from(a.proof, 'base64')), fromHex(expected, 32), v.height, root));
+  } catch { return null; }
   const anchor = { type: 'opentimestamps' as const, digest: expected, proof };
   const again = await verifyAnchor({ ...bare, anchor } as Receipt, headers, depth);
   return again.ok && again.height === v.height ? { anchor, height: v.height } : null;

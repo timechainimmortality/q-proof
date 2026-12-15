@@ -163,10 +163,15 @@ export function evaluatePath(start: Uint8Array, path: { op: 'sha256' | 'append' 
 /**
  * A detached proof carrying only the single path from `expected` to the Bitcoin attestation at
  * `height`, rebuilt from parsed operations; nothing else in the original file (other branches, pending calendar
- * entries, unknown attestations, any other bytes) survives. Throws if the proof has no attestation at that height.
+ * entries, unknown attestations, any other bytes) survives. When the caller has checked a block root, pass that
+ * root as `expectedMessage` to select the matching attestation. Without it, different messages at the same
+ * height are ambiguous and refused. This function does not itself authenticate a block header.
  */
-export function prunedProof(proof: Uint8Array, expected: Uint8Array, height: number): Uint8Array {
-  const att = bitcoinAttestations(proof, expected).find(a => a.height === height);
+export function prunedProof(proof: Uint8Array, expected: Uint8Array, height: number, expectedMessage?: Uint8Array): Uint8Array {
+  const candidates = bitcoinAttestations(proof, expected).filter(a => a.height === height);
+  if (expectedMessage === undefined && candidates.some(a => !bytesEqual(a.message, candidates[0].message)))
+    throw new Error('Ambiguous attestations at that height; provide the checked block root');
+  const att = candidates.find(a => expectedMessage === undefined || bytesEqual(a.message, expectedMessage));
   if (!att || !att.path) throw new Error('No attestation at that height');
   let node: ProofNode = { attest: [{ bitcoin: height }] };
   for (let i = att.path.length - 1; i >= 0; i--) {

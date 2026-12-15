@@ -12,7 +12,7 @@ import * as bitcoin from 'bitcoinjs-lib';
 import { Buffer } from 'buffer';
 import { FakeChain, fund, fundKind, publishAndStamp, seed, shadow } from '../../../core/test/fixtures';
 import { shadowIdentity, messageDigest, receiptDigest, signMessageCompact, stampDigest, verifyReceiptSignatures, type Receipt } from '../../../core/src/index';
-import { writeDetached, type ProofNode } from '../../../core/src/ots';
+import { bitcoinAttestations, writeDetached, type ProofNode } from '../../../core/src/ots';
 
 const bundleJs = readFileSync(fileURLToPath(new URL('../../QProof/Resources/qproof-engine.js', import.meta.url)), 'utf8');
 // A fresh context has only the language's own built-ins: no Buffer, TextEncoder, crypto or console.
@@ -238,6 +238,28 @@ test('signet: header-checked receipt, pass on by QR, the payee sees standing', a
   assert.equal((await callAsync('checkBundle', { bundle: resent.bundle, vout: 0, chain: chainData(chain, network), recipientKeyId: payee })).report.verdict, 'standing');
   const opaque = await callAsync('releaseStored', { bundle: { ...bundle, predecessors: [junk] }, txid: spend.getId(), chain: chainData(chain, network), seedHex, known: [] });
   assert.equal(opaque.bundle.predecessors.find((p: any) => p.type === 'B').receipt.anchor, undefined);
+  // Different branches may attest the same height. Preserve the actual root-checked path,
+  // even if a different branch precedes it in the incoming proof.
+  const d = Buffer.from(goodB.receipt.anchor.digest, 'hex');
+  const original = bitcoinAttestations(Buffer.from(goodB.receipt.anchor.proof, 'base64'), d)[0];
+  let valid: ProofNode = { attest: [{ bitcoin: original.height }] };
+  for (const s of [...original.path!].reverse()) valid = { ops: [{ ...s, next: valid }] };
+  assert.equal(valid.ops?.length, 1);
+  const wrong: NonNullable<ProofNode['ops']>[number] = {
+    op: 'append', arg: Uint8Array.of(23), next: { ops: [{ op: 'sha256', next: { attest: [{ bitcoin: original.height }] } }] },
+  };
+  for (const ops of [[wrong, ...valid.ops!], [...valid.ops!, wrong]]) {
+    const mixed = structuredClone(goodB);
+    mixed.receipt.anchor.proof = Buffer.from(writeDetached(d, { ops })).toString('base64');
+    const out = await callAsync('releaseStored', { bundle: { ...bundle, predecessors: [mixed] }, txid: spend.getId(), chain: chainData(chain, network), seedHex, known: [] });
+    const sent = out.bundle.predecessors.find((p: any) => p.type === 'B').receipt;
+    assert.ok(sent.anchor, 'release retains the verified path');
+    const kept = bitcoinAttestations(Buffer.from(sent.anchor.proof, 'base64'), d);
+    assert.equal(kept.length, 1);
+    assert.equal(kept[0].height, original.height);
+    assert.deepEqual(Buffer.from(kept[0].message), Buffer.from(original.message));
+    assert.equal((await callAsync('checkBundle', { bundle: out.bundle, vout: 0, chain: chainData(chain, network), recipientKeyId: payee })).report.verdict, 'standing');
+  }
   // A receipt this phone holds for the same coin under another shadow key stops the handover.
   const rival = { ...goodB.receipt, claim: { ...goodB.receipt.claim, qproof_key: shadow(43).public_key } };
   await assert.rejects(callAsync('releaseStored', { bundle, txid: spend.getId(), chain: chainData(chain, network), seedHex, known: [rival] }), /another receipt/);

@@ -17,10 +17,12 @@
  * The fan-out rule (white paper): the value entering a transaction fills its outputs in output order.
  * allocate(v, T)[i] = min(v_i, max(0, T − Σ_{j<i} v_j)).
  *
- * INV 13 (conservation). For every link: Σ_i allocate(v, T)[i] = min(T, Σ v), and each output's claimed
+ * INV 13 (per-link conservation). For every link: Σ_i allocate(v, T)[i] = min(T, Σ v), and each output's claimed
  * value equals allocate(v, Σ claimed inputs)[i]; the verifier recomputes it and rejects any other value.
  * Proof: allocate fills outputs left to right from a running remainder that starts at T and never goes
  * below zero; the code compares every listed qproof_sats with the recomputation.
+ * Independent links may allocate to the same output. Reports are per link and must not be summed
+ * as transaction-wide standing. A later input references one predecessor proof, not an aggregate.
  *
  * INV 14 (standing never exceeds claim). For every output, 0 ≤ standing_sats ≤ claimed_qproof_sats ≤
  * value_sats. Proof by induction on chain depth. At a Type B root, standing is the full value or 0 and
@@ -34,8 +36,9 @@
  * numbers come from the verified chain, never from a parallel summary.
  *
  * INV 16 (bounded work). One budget, policy.maxWork, is charged for every link, every root and every
- * competing receipt or link examined; transactions longer than MAX_TX_BYTES are refused; each link digest
- * is evaluated at most once (memo) and the chain is followed at most policy.maxDepth links deep. Running
+ * relevant competing receipt or overlapping same-sender link signature check; transactions longer than
+ * MAX_TX_BYTES are refused; each link digest is evaluated at most once (memo) and every path contains
+ * at most policy.maxDepth links, including the presented link. Running
  * out of budget gives "invalid" with the reason, never a verdict from partial work.
  *
  * INV 22 (no equivocation the verifier can see), restated as built. A link is accepted only
@@ -179,12 +182,14 @@ export async function verifyCustody(
   };
 
   const evalLink = (l: CustodyLink, depth: number): Promise<LinkEval | Fail> => {
+    const tooDeep = (): Fail => ({ ok: false, reason: 'Chain longer than ' + policy.maxDepth + ' links' });
+    // depth counts links before this one. Enforce the bound even when its subtree is memoized.
+    if (depth >= policy.maxDepth) return Promise.resolve(tooDeep());
     let d: string;
     try { d = custodyDigest(l); } catch { return Promise.resolve({ ok: false, reason: 'Link is not canonical JSON' }); }
     const cached = memo.get(d);
-    if (cached) return cached;
+    if (cached) return cached.then(r => r.ok && depth + r.depth > policy.maxDepth ? tooDeep() : r);
     const run = (async (): Promise<LinkEval | Fail> => {
-      if (depth > policy.maxDepth) return { ok: false, reason: 'Chain longer than ' + policy.maxDepth + ' links' };
       if (!charge()) return { ok: false, reason: 'Verification budget exhausted' };
       if (!hasExactKeys(l, ['transfer', 'signature']) || typeof l.signature !== 'string') return { ok: false, reason: 'Malformed link' };
       const t = l.transfer;
@@ -246,6 +251,7 @@ export async function verifyCustody(
       const confirmed = txd.conf >= policy.minConfirmations;
       if (!confirmed) roots.push({ digest: d, txid: t.txid, vout: -1, status: 'unconfirmed', anchor_height: null, key_id: senderId });
       const standing = confirmed ? allocate(values, standingIn) : values.map(() => 0); // INV 14
+      if (depth + deepest + 1 > policy.maxDepth) return tooDeep();
       return { ok: true, outputs: t.outputs, standing, roots, asOf: confirmed ? asOf : null, depth: deepest + 1 };
     })().catch(() => ({ ok: false as const, reason: 'Link could not be checked' }));
     memo.set(d, run);

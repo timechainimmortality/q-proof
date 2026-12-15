@@ -38,23 +38,26 @@ export function canonical(value: unknown, depth = 0): string {
   if (Array.isArray(value)) {
     if (value.length > LIMITS.array) throw new Error('Array exceeds limit');
     // A sparse array (a hole, such as [,1]) or one with extra properties has no single JSON form.
-    if (Object.keys(value).length !== value.length) throw new Error('Sparse or decorated arrays are not accepted');
+    const keys = Object.keys(value);
+    if (keys.length !== value.length || keys.some((k, i) => k !== String(i))) throw new Error('Sparse or decorated arrays are not accepted');
     return '[' + value.map(v => canonical(v, depth + 1)).join(',') + ']';
   }
   if (value !== null && typeof value === 'object') {
     const proto = Object.getPrototypeOf(value);
     if (proto !== Object.prototype && proto !== null) throw new Error('Only plain objects are accepted');
     const keys = Object.keys(value).sort();
-    if (keys.length > LIMITS.keys || keys.some(k => FORBIDDEN_KEYS.has(k))) throw new Error('Invalid object keys');
+    if (keys.length > LIMITS.keys || keys.some(k => FORBIDDEN_KEYS.has(k) || LONE_SURROGATE.test(k))) throw new Error('Invalid object keys');
     const obj = value as Record<string, unknown>;
     return '{' + keys.map(k => JSON.stringify(k) + ':' + canonical(obj[k], depth + 1)).join(',') + '}';
   }
   throw new Error('Unsupported canonical value');
 }
 
-/** True when `value` is a plain object with exactly the listed keys (no more, no fewer). */
+/** True when `value` is a plain object with exactly the listed own enumerable string keys. */
 export function hasExactKeys(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return false;
   const own = Object.keys(value);
-  return own.length === keys.length && keys.every(k => Object.prototype.hasOwnProperty.call(value, k));
+  return own.length === keys.length && keys.every(k => own.includes(k));
 }

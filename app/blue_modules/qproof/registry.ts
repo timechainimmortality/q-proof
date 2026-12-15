@@ -16,8 +16,7 @@ import { QPROOF_CLOUD_KEY_ID, qproofCloudUrl } from './registry-config';
 import { activeNetwork, storageKey } from './network';
 import { receiptStamp, type MainnetReceipt, type ReceiptAnchor } from './mainnet-receipt';
 import { keyId } from './crypto';
-import { verifyHead, verifyInclusion, type RegistryEvent, type RegistryHead, type Step } from './registry-verify';
-import { verifyAnchor, type Receipt } from './core';
+import { verifyRecord, verifyAnchor, type RegistryEvent, type RegistryHead, type Step, type Receipt } from './core';
 import { anchorHeaderSource, appPolicy } from './core-chain';
 
 export type RegistryState =
@@ -142,10 +141,11 @@ async function verifiedStatus(digest: string, body: any, key: string): Promise<R
   if (body.status !== 'recorded') return { status: 'untrusted', checked_at };
   const ledger = body.ledger as { event: RegistryEvent; head_height: number; index: number; path: Step[] } | undefined;
   if (!ledger) return { status: 'pending', checked_at }; // recorded but not sealed into a head yet
-  const head = await call('/v1/heads/' + Number(ledger.head_height));
+  if (!Number.isSafeInteger(ledger.head_height) || ledger.head_height < 1) return { status: 'untrusted', checked_at };
+  const head = await call('/v1/heads/' + ledger.head_height);
   const h = head.json as { head: RegistryHead; signature: string } | null;
-  if (head.status !== 200 || !h || !verifyHead(h.head, h.signature, key) || h.head.height !== ledger.head_height ||
-    ledger.event?.digest !== digest || ledger.event.kind !== 'record' || !verifyInclusion(ledger.event, ledger.index, ledger.path, h.head)) {
+  if (head.status !== 200 || !h || h.head?.height !== ledger.head_height ||
+    !verifyRecord({ head: h.head, signature: h.signature, public_key: key, event: ledger.event, index: ledger.index, path: ledger.path }, QPROOF_CLOUD_KEY_ID || keyId(key), digest)) {
     return { status: 'untrusted', checked_at };
   }
   const anchor = body.anchor as ReceiptAnchor | undefined;

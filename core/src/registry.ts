@@ -22,9 +22,9 @@
  * genuine record for one proof can therefore never be shown as evidence for another, and the record
  * says nothing about any output: what the proof claims is checked from the proof and the chain.
  */
-import { canonical } from './canonical';
+import { canonical, hasExactKeys } from './canonical';
 import { concat, fromHex, HEX64, HEX96, sha384Hex, utf8 } from './hash';
-import { keyId, keyAlgorithm } from './shadow-key';
+import { keyId, keyAlgorithm, KEY_ID } from './shadow-key';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { decode64url } from './shadow-key';
 
@@ -49,15 +49,33 @@ export const leafHash = (event: unknown) => sha384Hex(concat(Uint8Array.of(0), u
 const nodeHash = (l: string, r: string) => sha384Hex(concat(Uint8Array.of(1), fromHex(l), fromHex(r)));
 export const headHash = (head: RegistryHead) => sha384Hex(utf8(canonical(head)));
 
+// Current fingerprint-only ledger v1 schema. Times are signed registry assertions, not Bitcoin time.
+const HEAD_KEYS = ['format', 'service_id', 'height', 'previous_hash', 'first_sequence', 'last_sequence', 'event_count', 'merkle_root', 'sealed_at'];
+const EVENT_KEYS = ['kind', 'sequence', 'digest', 'received_at'];
+const positiveInt = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
+const hex = (s: unknown, pattern: RegExp): s is string => typeof s === 'string' && pattern.test(s);
+const timeLabel = (s: unknown): s is string => typeof s === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(s) && Number.isFinite(Date.parse(s));
+
+function headShape(h: RegistryHead): boolean {
+  if (!hasExactKeys(h, HEAD_KEYS) || h.format !== 'qproof-registry-head-v1' || !hex(h.service_id, KEY_ID)) return false;
+  if (!positiveInt(h.height) || !positiveInt(h.first_sequence) || !positiveInt(h.last_sequence) ||
+      !positiveInt(h.event_count) || h.event_count > 256 || h.first_sequence < h.height ||
+      h.last_sequence - h.first_sequence + 1 !== h.event_count) return false;
+  if (h.height === 1 ? h.previous_hash !== null || h.first_sequence !== 1 : !hex(h.previous_hash, HEX96)) return false;
+  return hex(h.merkle_root, HEX96) && timeLabel(h.sealed_at);
+}
+function eventShape(e: RegistryEvent): boolean {
+  return hasExactKeys(e, EVENT_KEYS) && e.kind === 'record' && positiveInt(e.sequence) &&
+    hex(e.digest, HEX64) && timeLabel(e.received_at);
+}
+
 /** INV 17. Never throws. */
 export function verifyHead(head: RegistryHead, signature: string, publicKey: string, pinnedServiceId: string): boolean {
   try {
     if (keyId(publicKey) !== pinnedServiceId) return false;
     if (keyAlgorithm(publicKey) !== 'ML-DSA-65') return false; // the registry key is ML-DSA-65 (AWS KMS)
-    if (head.format !== 'qproof-registry-head-v1' || head.service_id !== pinnedServiceId) return false;
-    if (!Number.isSafeInteger(head.event_count) || head.event_count < 1 || head.event_count > 256 ||
-      !Number.isSafeInteger(head.first_sequence) || head.last_sequence - head.first_sequence + 1 !== head.event_count) return false;
-    if (!HEX96.test(head.merkle_root)) return false;
+    if (!headShape(head) || head.service_id !== pinnedServiceId) return false;
     const raw = decode64url(publicKey).subarray(SPKI_PREFIX_LEN);
     return ml_dsa65.verify(decode64url(signature), utf8(HEAD_PREFIX + canonical(head)), raw);
   } catch {
@@ -68,6 +86,7 @@ export function verifyHead(head: RegistryHead, signature: string, publicKey: str
 /** INV 18. Never throws. */
 export function verifyInclusion(event: RegistryEvent, index: number, path: Step[], head: RegistryHead): boolean {
   try {
+    if (!headShape(head) || !eventShape(event) || !Array.isArray(path) || path.length > 8) return false;
     const count = head.event_count;
     if (!Number.isSafeInteger(index) || index < 0 || index >= count || event.sequence !== head.first_sequence + index) return false;
     let node = leafHash(event);
@@ -76,7 +95,7 @@ export function verifyInclusion(event: RegistryEvent, index: number, path: Step[
       const isRight = i % 2 === 1;
       if (isRight || i + 1 < width) {
         const step = path[used++];
-        if (!step || !HEX96.test(step.hash) || step.side !== (isRight ? 'left' : 'right')) return false;
+        if (!hasExactKeys(step, ['side', 'hash']) || !hex(step.hash, HEX96) || step.side !== (isRight ? 'left' : 'right')) return false;
         node = isRight ? nodeHash(step.hash, node) : nodeHash(node, step.hash);
       }
       i = Math.floor(i / 2);
@@ -97,7 +116,29 @@ export function verifyRecord(
   pinnedServiceId: string,
   expectDigest: string,
 ): boolean {
-  const e = proof?.event;
-  if (!e || e.kind !== 'record' || e.digest !== expectDigest || !HEX64.test(expectDigest)) return false;
-  return verifyHead(proof.head, proof.signature, proof.public_key, pinnedServiceId) && verifyInclusion(e, proof.index, proof.path, proof.head);
+  try {
+    const e = proof?.event;
+    if (!e || !hex(expectDigest, HEX64) || e.digest !== expectDigest) return false;
+    return verifyHead(proof.head, proof.signature, proof.public_key, pinnedServiceId) && verifyInclusion(e, proof.index, proof.path, proof.head);
+  } catch { return false; }
+}
+
+/**
+ * Optional local continuity check for two retained signed heads under the same independently pinned key.
+ * It authenticates an adjacent observed transition; it cannot prove freshness, global consistency or
+ * absence of an unseen fork. A gap needs the intervening heads, never an inference of completeness.
+ */
+export function verifyHeadSuccessor(
+  previous: { head: RegistryHead; signature: string },
+  next: { head: RegistryHead; signature: string },
+  publicKey: string,
+  pinnedServiceId: string,
+): boolean {
+  try {
+    if (!verifyHead(previous.head, previous.signature, publicKey, pinnedServiceId) ||
+        !verifyHead(next.head, next.signature, publicKey, pinnedServiceId)) return false;
+    const a = previous.head, b = next.head;
+    return b.height === a.height + 1 && b.first_sequence === a.last_sequence + 1 &&
+      b.previous_hash === headHash(a);
+  } catch { return false; }
 }

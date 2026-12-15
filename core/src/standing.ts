@@ -63,7 +63,7 @@
  */
 import { verifyAnchor } from './anchor';
 import type { HeaderSource } from './headers';
-import type { Policy } from './policy';
+import { policyProblem, type Policy } from './policy';
 import { receiptDigest, verifyReceiptSignatures, type Receipt } from './receipt';
 
 export const MAX_CANDIDATES = 256;
@@ -90,12 +90,19 @@ export async function rootStanding(
   candidates: { receipts: Receipt[]; complete: boolean },
   headers: HeaderSource,
   policy: Policy,
-  charge: () => boolean = () => true,
+  charge?: () => boolean,
 ): Promise<RootVerdict> {
+  const bad = policyProblem(policy, headers);
+  if (bad) return { status: 'invalid', anchor_height: null, key_id: null, reason: 'Policy: ' + bad };
+  if (fundingHeight !== null && (!Number.isSafeInteger(fundingHeight) || fundingHeight < 0))
+    return { status: 'invalid', anchor_height: null, key_id: null, reason: 'Invalid funding height' };
+  let localWork = 0;
+  const spendWork = charge ?? (() => ++localWork <= policy.maxWork);
   const self = verifyReceiptSignatures(root, txHex, policy.network); // S1
   if (!self.ok) return { status: 'invalid', anchor_height: null, key_id: null, reason: self.reason };
   const unknown = (reason: string): RootVerdict => ({ status: 'conflicts-unknown', anchor_height: null, key_id: self.key_id, reason });
-  const list = Array.isArray(candidates?.receipts) ? candidates.receipts : [];
+  if (!Array.isArray(candidates?.receipts)) return unknown('Candidate receipts unavailable or malformed');
+  const list = candidates.receipts;
   if (list.length > MAX_CANDIDATES) return unknown('More receipts for this output than a verifier checks'); // whole or nothing
 
   // CS(O): the root plus same-output candidates, deduplicated by digest (the best anchor wins below).
@@ -103,7 +110,7 @@ export async function rootStanding(
   const seen = new Set<string>();
   const consider = async (r: Receipt) => {
     if (r?.claim?.txid !== root.claim.txid || r.claim.vout !== root.claim.vout) return; // another output: ignore, no fetch
-    if (!charge()) throw new Error('budget');
+    if (!spendWork()) throw new Error('budget');
     const c = verifyReceiptSignatures(r, txHex, policy.network);
     if (!c.ok) return;
     // Every input verifyAnchor reads is in the tag, so a damaged copy of a timestamp can never
