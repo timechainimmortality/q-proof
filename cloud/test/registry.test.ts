@@ -320,3 +320,18 @@ test('an answer the core would refuse is not kept: too deep, or a refused operat
   assert.equal(ots.coreUsable(odd), false);
   assert.equal(ots.coreUsable(fine, { depth: 256, nodes: 0 }), false);
 });
+
+test('every fingerprint is anchored, however many are already batched (#2, item 5)', async () => {
+  const { registry, store } = setup();
+  const digests: string[] = [];
+  for (let i = 0; i < 1200; i++) {
+    const d = Buffer.from(sha256(Buffer.from('fingerprint ' + i))).toString('hex');
+    digests.push(d); await registry.submit({ digest: d });
+    if (i === 599) { while (await registry.recordPending()); await registry.seal(); while (await registry.stampNew()); }
+  }
+  while (await registry.recordPending());
+  await registry.seal();
+  for (let runs = 0; runs < 10 && await registry.stampNew(); runs++);
+  for (const d of digests) assert.ok((await store.getFingerprint(d))!.batch_id, d + ' was never anchored');
+  assert.equal((await store.unbatched(500)).length, 0);
+});

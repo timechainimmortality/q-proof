@@ -232,7 +232,7 @@ export class Registry {
 
   /** Anchors every recorded fingerprint and sealed head that has no batch yet, in one aggregated submission. */
   async stampNew(): Promise<number> {
-    const receipts = (await this.store.byStatus('recorded', 500, true)).filter(r => !r.batch_id); // fingerprints
+    const receipts = await this.store.unbatched(500); // fingerprints not yet anchored, however many are
     const stats = await this.store.stats();
     const heads: SignedHead[] = [];
     for (let h = stats.head_height; h >= 1 && heads.length < 50; h--) {

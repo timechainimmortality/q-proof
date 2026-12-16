@@ -65,6 +65,8 @@ export interface Store {
   getFingerprint(digest: string): Promise<FingerprintRecord | null>;
   updateFingerprint(digest: string, patch: Partial<FingerprintRecord>): Promise<void>;
   byStatus(status: FingerprintStatus, limit: number, newestFirst?: boolean): Promise<FingerprintRecord[]>;
+  /** Recorded fingerprints not yet in an anchoring batch, newest first, however many are already batched. */
+  unbatched(limit: number): Promise<FingerprintRecord[]>;
   feed(limit: number, before?: string): Promise<{ items: FingerprintRecord[]; next?: string }>;
   appendEvent(e: LedgerEvent): Promise<void>;
   events(from: number, to: number): Promise<LedgerEvent[]>;
@@ -103,6 +105,10 @@ export class MemoryStore implements Store {
   async byStatus(status: FingerprintStatus, limit: number, newestFirst = false) {
     const sorted = [...this.fingerprints.values()].filter(r => r.status === status).sort((a, b) => a.submitted_at.localeCompare(b.submitted_at));
     return (newestFirst ? sorted.reverse() : sorted).slice(0, limit).map(r => ({ ...r }));
+  }
+  async unbatched(limit: number) {
+    return [...this.fingerprints.values()].filter(r => r.status === 'recorded' && !r.batch_id)
+      .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at)).slice(0, limit).map(r => ({ ...r }));
   }
   async feed(limit: number, before?: string) {
     const all = [...this.fingerprints.values()].sort((a, b) => feedKey(b).localeCompare(feedKey(a))).filter(r => !before || feedKey(r) < before);
@@ -144,7 +150,7 @@ export class DynamoStore implements Store {
     this.db = DynamoDBDocumentClient.from(client, { marshallOptions: { removeUndefinedValues: true } });
   }
   private item(r: FingerprintRecord) {
-    return { pk: 'F#' + r.digest, sk: 'F', gsi1pk: 'S#' + r.status, gsi1sk: r.submitted_at, gsi2pk: 'FEED', gsi2sk: feedKey(r), ...r };
+    return { pk: 'F#' + r.digest, sk: 'F', gsi1pk: 'S#' + (r.status === 'recorded' && r.batch_id ? 'batched' : r.status), gsi1sk: r.submitted_at, gsi2pk: 'FEED', gsi2sk: feedKey(r), ...r };
   }
   async putFingerprint(r: FingerprintRecord) {
     try {
@@ -173,6 +179,24 @@ export class DynamoStore implements Store {
     const res = await this.db.send(new QueryCommand({ TableName: this.table, IndexName: 'gsi1', ScanIndexForward: !newestFirst,
       KeyConditionExpression: 'gsi1pk = :p', ExpressionAttributeValues: { ':p': 'S#' + status }, Limit: limit }));
     return (res.Items ?? []).map(i => clean<FingerprintRecord>(i)!);
+  }
+  async unbatched(limit: number) {
+    // Batched fingerprints are indexed under S#batched, so S#recorded holds only those still to anchor. Rows batched
+    // before that index existed are re-put as they are met, which moves them out of S#recorded for good.
+    const out: FingerprintRecord[] = [];
+    let start: Record<string, unknown> | undefined;
+    for (let page = 0; page < 20 && out.length < limit; page++) {
+      const res = await this.db.send(new QueryCommand({ TableName: this.table, IndexName: 'gsi1', ScanIndexForward: false,
+        KeyConditionExpression: 'gsi1pk = :p', ExpressionAttributeValues: { ':p': 'S#recorded' }, Limit: limit, ExclusiveStartKey: start }));
+      for (const i of res.Items ?? []) {
+        const r = clean<FingerprintRecord>(i)!;
+        if (r.batch_id) await this.db.send(new PutCommand({ TableName: this.table, Item: this.item(r) }));
+        else if (out.length < limit) out.push(r);
+      }
+      start = res.LastEvaluatedKey;
+      if (!start) break;
+    }
+    return out;
   }
   async feed(limit: number, before?: string) {
     const res = await this.db.send(new QueryCommand({ TableName: this.table, IndexName: 'gsi2', ScanIndexForward: false, Limit: limit,
