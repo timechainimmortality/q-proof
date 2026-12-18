@@ -1,0 +1,14 @@
+ciphers-aes @noble/ciphers/aes.js
+ciphers-chacha @noble/ciphers/chacha.js
+hashes-hkdf @noble/hashes/hkdf
+hashes-hmac @noble/hashes/hmac
+hashes-ripemd160 @noble/hashes/ripemd160
+hashes-sha1 @noble/hashes/sha1
+hashes-sha256 @noble/hashes/sha256
+hashes-sha3 @noble/hashes/sha3
+hashes-sha3-addons @noble/hashes/sha3-addons
+hashes-sha512 @noble/hashes/sha512
+hashes-utils @noble/hashes/utils
+pq-ml-dsa @noble/post-quantum/ml-dsa.js
+pq-slh-dsa @noble/post-quantum/slh-dsa.js
+secp256k1 @noble/secp256k1

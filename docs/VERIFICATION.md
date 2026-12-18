@@ -7,7 +7,7 @@ you can compare your results with ours. Install the dependencies first (`npm ci`
 
 | What | Command | Result | Output |
 | --- | --- | --- | --- |
-| Core: receipts, custody, timestamps, headers, standing | `cd core && npm test` | 52 passed | `core-tests.txt` |
+| Core: receipts, custody, timestamps, headers, standing | `cd core && npm test` | 99 passed | `core-tests.txt` |
 | Core types | `cd core && npm run typecheck` | no errors | `core-typecheck.txt` |
 | Companion logic, shared by both phone apps | `cd companion && npm test` | 12 passed | `companion-tests.txt` |
 | Phone engine bundle (the code the apps run) | `cd core && node --import tsx --test ../companion-ios/engine/test/engine.test.ts` | 20 passed | `engine-tests.txt` |
@@ -31,12 +31,23 @@ you can compare your results with ours. Install the dependencies first (`npm ci`
 | --- | --- | --- | --- |
 | Standing: after Q-Day, a recovered Bitcoin key never gains standing for a new key | Tamarin 1.10.0 | all four lemmas verified | `tamarin-QProofStanding.txt` |
 | The same with the Q-Day cutoff removed | Tamarin 1.10.0 | the attack is found (11 steps), as expected | `tamarin-QProofStanding_NoCutoff.txt` |
+| The handoff to your wallet for approval: the line you approve is the line the app checks | Tamarin 1.10.0, cross-checked in ProVerif 2.05 | reviewed design holds; the design without the visual check fails, as expected | `companion-chrome/proofs/RESULTS.md` |
 | Refresh, Verify, receipt replacement, upgrades and reorganisations in every order | TLC 1.8.0 | four invariants hold, 6,938 states | `tla-RefreshPass.txt` |
 | A refresh whose caller goes away | TLC 1.8.0 | Protected never withdrawn; every refresh finishes | `tla-RefreshCancel.txt` |
 | Restoring the key from key words | TLC 1.8.0 | a working key is never replaced; the phone always holds a key; another key's words never take over | `tla-KeyRestore.txt` |
 
 Each output file also holds a run of the same model with one safeguard removed, which fails, to show what the
 safeguard is for. `docs/models/README.md` gives each model's bounds and what it leaves out.
+
+## The web app and the extension
+
+| What | Tool | Result | Output |
+| --- | --- | --- | --- |
+| What the app shows and how its settings stay right across windows | Lean 4 | 31 theorems, no `sorry` | `companion-chrome/proofs/RESULTS.md` |
+| Every reachable state of the app's models, within each model's stated bounds | TLC | no invariant violated | `companion-chrome/proofs/RESULTS.md` |
+| The app's screens against the Lean model | `node companion-chrome/proofs/diff_test.mjs` | all 896 cases match | `companion-chrome/proofs/RESULTS.md` |
+| The app's settings in every combination | `node companion-chrome/proofs/settings_test.mjs` | all 19,683 combinations hold | `companion-chrome/proofs/RESULTS.md` |
+| Two real app windows driven through random steps, checking the models' rules after each | browser tester | 0 rule breaks | `companion-chrome/proofs/RESULTS.md` |
 
 ## Known limits
 

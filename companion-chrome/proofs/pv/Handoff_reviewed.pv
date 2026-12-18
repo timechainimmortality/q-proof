@@ -1,0 +1,51 @@
+(* ProVerif cross-check of Handoff.spthy: the commitment handoff between the extension and
+   the owner's wallet over a channel the attacker controls (QR code or clipboard).
+   Reviewed design: the wallet signs only a domain-separated commitment whose shadow-key
+   fingerprint the owner has compared with the one the extension shows. *)
+free c: channel.
+type skey. type pkey. type coinid. type txid.
+fun pk(skey): pkey.
+fun sign(bitstring, skey): bitstring.
+reduc forall m: bitstring, k: skey; checksign(sign(m, k), pk(k)) = m.
+reduc forall m: bitstring, k: skey; getmess(sign(m, k)) = m.
+
+const tagCommit: bitstring [data].
+const tagSpend: bitstring [data].
+
+event Owner(coinid, pkey, pkey).
+event Shown(coinid, pkey).
+event IntendSpend(coinid, txid).
+event CommitAccepted(coinid, pkey, pkey).
+event SpendSigned(coinid, pkey, txid).
+
+query cn: coinid, pb: pkey, ks: pkey, ks2: pkey;
+  event(CommitAccepted(cn, pb, ks2)) && event(Owner(cn, pb, ks)) ==> ks2 = ks.
+query cn: coinid, pb: pkey, ks: pkey, t: txid;
+  event(SpendSigned(cn, pb, t)) && event(Owner(cn, pb, ks)) ==> event(IntendSpend(cn, t)).
+(* sanity: the honest path is reachable (expected result: false) *)
+query cn: coinid, pb: pkey, ks: pkey; event(CommitAccepted(cn, pb, ks)).
+
+(* the owner's eyes: an authentic channel from the extension's screen to the wallet's check *)
+let Wallet(cn: coinid, skB: skey, eyes: channel) =
+  ( in(c, (=tagCommit, =cn, ks: pkey));
+    in(eyes, ksShown: pkey);
+    if ks = ksShown then out(c, sign((tagCommit, cn, ks), skB)) )
+  | ( new t: txid; event IntendSpend(cn, t); out(c, sign((tagSpend, cn, t), skB)) ).
+
+let Extension(cn: coinid, ks: pkey, eyes: channel) =
+  event Shown(cn, ks); out(eyes, ks); out(c, (tagCommit, cn, ks)).
+
+let AcceptCommit =
+  in(c, (cn: coinid, pb: pkey, ks: pkey, s: bitstring));
+  let (=tagCommit, =cn, =ks) = checksign(s, pb) in event CommitAccepted(cn, pb, ks).
+
+let AcceptSpend =
+  in(c, (cn: coinid, pb: pkey, t: txid, s: bitstring));
+  let (=tagSpend, =cn, =t) = checksign(s, pb) in event SpendSigned(cn, pb, t).
+
+process
+  ! ( new skB: skey; new kS: skey; new cn: coinid; new eyes: channel;
+      event Owner(cn, pk(skB), pk(kS));
+      out(c, pk(skB)); out(c, pk(kS)); out(c, cn);
+      ( Wallet(cn, skB, eyes) | Extension(cn, pk(kS), eyes) ) )
+  | ! AcceptCommit | ! AcceptSpend

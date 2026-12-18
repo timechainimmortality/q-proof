@@ -1,0 +1,22 @@
+import fs from 'fs';
+const src = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const body = src.slice(src.indexOf('const RESTAMP_BLOCKS'), src.indexOf('/**\n * Refresh pass.'));
+const needsNewStamp = new Function(body + '; return needsNewStamp;')();
+const H = 3600e3, ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exit(1); } };
+const st = (o) => ({ stamp: { heights: [], startedAt: Date.now(), ...o } });
+ok(!needsNewStamp(st({ startedAt: Date.now() - 2 * H }), { outcome: 'noHeights' }), 'young stamp waits');
+ok(needsNewStamp(st({ startedAt: Date.now() - 13 * H }), { outcome: 'noHeights' }), 'old stamp with no block asks again');
+ok(!needsNewStamp(st({ startedAt: Date.now() - 13 * H }), { outcome: 'error' }), 'server error never triggers it');
+ok(!needsNewStamp({ stamp: { heights: [] } }, { outcome: 'noHeights' }), 'no start time: not aged out on this pass');
+ok(!needsNewStamp(st({ heights: [997] }), { outcome: 'notConfirmed', anchorTip: 1000 }), 'under 6 blocks waits');
+ok(needsNewStamp(st({ heights: [994] }), { outcome: 'notConfirmed', anchorTip: 1000 }), '6 blocks, chain says not confirmed: asks again');
+ok(!needsNewStamp(st({ heights: [990] }), { outcome: 'rejected', anchorTip: 1000 }), 'invalid receipt: no new stamp');
+ok(!needsNewStamp(st({ heights: [990] }), { outcome: 'notConfirmed', anchorTip: null }), 'no anchor tip: waits');
+ok(!needsNewStamp({ ...st({ heights: [990] }), anchorCheck: 'confirmed' }, { outcome: 'notConfirmed', anchorTip: 1000 }), 'confirmed record: never');
+ok(!needsNewStamp(st({ heights: [990], tries: 3 }), { outcome: 'notConfirmed', anchorTip: 1000 }), 'at most three requests');
+ok(!needsNewStamp(st({ heights: [990], retryAt: Date.now() + H }), { outcome: 'notConfirmed', anchorTip: 1000 }), 'an hour between requests');
+// earlier proofs stay flat: a stamp carried into "earlier" loses its own list
+const flat = new Function(body + '; return flat;')();
+const f = flat({ proof: 'p', earlier: [{ proof: 'q', earlier: [{ proof: 'r' }] }] });
+ok(!('earlier' in f) && f.proof === 'p', 'earlier proofs do not nest');
+console.log('restamp tests pass (12)');

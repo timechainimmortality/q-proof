@@ -27,7 +27,7 @@ import {
 } from '../../../companion/src/companion';
 import {
   MAINNET_EPOCH_HASHES, PinnedHistory, TrustedHeaders, ValidatedHeaderChain, bitcoinParams, canonical, confirmations, custodyContext, custodyDigest, defaultPolicy, keyId, proofDigest, receiptDigest,
-  bitcoinAttestations, prunedProof, rootStanding, shadowVerify, stampDigest, verifyAnchor,
+  bitcoinAttestations, prunedProof, rootStanding, shadowVerify, stampDigest, verifyAnchor, verifyReceiptSignatures,
   type ChainSource, type CustodyLink, type OutputClaim, type TxInclusion,
 } from '../../../core/src/index';
 import {
@@ -499,6 +499,11 @@ const api = {
   },
 
   receiptDigest({ receipt }: { receipt: Receipt }) { return receiptDigest(receipt); },
+  /** A receipt's signatures and claim against the funding transaction, with no chain data: for receipts read back from a file. */
+  verifyReceipt({ receipt, txHex, network }: { receipt: Receipt; txHex: string; network: Network }) {
+    const { anchor, ...bare } = receipt;
+    return verifyReceiptSignatures(bare as Receipt, txHex, net(network));
+  },
 
   // ---- Moving data by QR code (companion) ----
 

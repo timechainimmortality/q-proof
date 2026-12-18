@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Q-Proof</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://mempool.space https://blockstream.info https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com https://alice.btc.calendar.opentimestamps.org https://bob.btc.calendar.opentimestamps.org https://finney.calendar.eternitywall.com https://btc.calendar.catallaxy.com ; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Q-Proof">
+  <link rel="apple-touch-icon" href="icons/icon128.png">
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app">
+  <header>
+    <div class="brand"><img src="icons/icon48.png" alt=""><span>Q-Proof</span></div>
+    <div id="netbadge" class="badge" hidden></div>
+    <button id="gear" class="gear" hidden></button>
+  </header>
+  <main id="view"></main>
+  <footer id="foot"></footer>
+  <div id="build"></div>
+  <script src="hostcheck.js"></script>
+  <script src="register.js"></script>
+  </div>
+  <script src="web-shim.js"></script>
+  <script src="strings.js"></script>
+  <script src="ses-compat.js"></script>
+  <script src="qproof-engine.js"></script>
+  <script src="app.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

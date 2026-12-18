@@ -4,7 +4,15 @@ Q-Proof lets wallets check a second signature.
 
 Q-Proof is a wallet overlay: it adds no token, no sidechain and no fork; it works with Bitcoin's miners and full nodes as they are, alongside the wallet you already use.
 
-**Use it today.** The Q-Proof app runs on iPhone and Android. [Install it](docs/INSTALL.md), enter the address that holds your coin, copy the short message the app makes for it, sign that message in the wallet you already use, and paste the signature back into the app. That ties your coin to its post-quantum shadow key. Once the app has that commitment's fingerprint timestamped in a Bitcoin block six deep, it marks the coin Protected.
+**Now you can run Q-Proof anywhere.** It runs as a web app in any modern browser, iPhones included. It can also be run as a Chrome extension. [Install it](docs/INSTALL.md).
+
+**Secure by design.**
+- **Nothing secret left behind.** In the web app and the Chrome extension, your Q-Proof key never touches the browser's storage. You unlock it with your 24 words, and it lives only in the open page until you close it or leave it hidden for 10 minutes. Your coin list and receipts are kept sealed under a key made from your words, and you can export them as a sealed file that opens in any version of Q-Proof.
+- **No host has to be trusted.** The web app opens from a small loader that holds the release's fingerprint for every file. It fetches the app from a mirror, checks every file, and starts only when all of them match; the browser then checks each file again as it runs. A script a host slips into the page is refused. Anyone can host a copy of the web app; the [mirror guide](companion-web/MIRRORS.md) shows how.
+- **Libraries walled off, builds reproducible.** The engine's outside libraries for Bitcoin and cryptography each run in their own sealed LavaMoat compartment, the tool MetaMask built for its own extension, with only the access their policy allows, so a library that turned malicious in an update couldn't reach the network or your data. The web app and extension builds are deterministic: anyone can rebuild them from source and get the release's fingerprints, byte for byte.
+- **Proofs across a wide scope, and code tested against them.** The proofs reach from the protocol and the core verifier to what the app shows on screen. 118 kernel-checked theorems in Lean: 72 for the core verifier's rules ([core/formal](core/formal/README.md)), 31 for what the app shows and how its settings stay right across windows ([companion-chrome/proofs](companion-chrome/proofs)), and 15 for the opt-in Taproot adjunct. TLA+ checks every reachable state of the app's models, within each model's stated bounds. The protocol's rule that a key recovered after Q-Day never gains standing, and the handoff to your wallet for approval, are proved in Tamarin, and the handoff is cross-checked in ProVerif. The standing rules hold in all 1,262,080 scenarios of a bounded exhaustive model and in 2,000 randomized attacks on the real code. The app's screens match the Lean model in all 896 cases, its settings in all 19,683 combinations, and an automated tester drives two real app windows through random steps, checking the models' rules after every one. Details: [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+**See it.** ![The Q-Proof app's main screens](docs/screens/all_screens.png) Each screen is in [docs/screens](docs/screens).
 
 **The video.** David Chaum gifts Q-Proof to the Bitcoin community in this video, giving the code under the MIT license and giving the Q-Proof Pledge. [Watch it](https://github.com/timechainimmortality/q-proof/releases/tag/handoff-video). The post, the reply and the words of the video are kept in [ANNOUNCEMENT.md](ANNOUNCEMENT.md).
 
@@ -12,7 +20,7 @@ A spend with the Bitcoin private key alone can still confirm. Q-Proof gives each
 
 ## Four parts
 
-**1. The Q-Proof app: start here.** A small phone app holds your shadow private key, as the Q-Proof white paper calls it. Your own wallet signs one short line with its ordinary Sign Message. Your wallet signs messages in a format the app can check, and the app tells you right away if it can't.
+**1. The Q-Proof app: start here.** A small app holds your shadow private key, as the Q-Proof white paper calls it. Your own wallet signs one short line with its ordinary Sign Message. Your wallet signs messages in a format the app can check, and the app tells you right away if it can't.
 
 This release works for single-key addresses starting 1, 3 or bc1q, and for the matching addresses on test networks; addresses starting 1 or bc1q alone held nearly two-thirds of all bitcoin in October 2026, by [Coinglass's count](docs/sources/coinglass-supply-by-script-type.md). Each address type is a small module of its own, and a module can be added for any other type of coin.
 

@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Q-Proof",
+  "short_name": "Q-Proof",
+  "version": "0.1.0",
+  "description": "Commit your bitcoin to a Q-Proof shadow key and check commitments, with the same engine as the Q-Proof phone apps.",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_title": "Open Q-Proof", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" } },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": [
+    "https://mempool.space/*",
+    "https://blockstream.info/*",
+    "https://a.pool.opentimestamps.org/*",
+    "https://b.pool.opentimestamps.org/*",
+    "https://a.pool.eternitywall.com/*",
+    "https://ots.btc.catallaxy.com/*",
+    "https://alice.btc.calendar.opentimestamps.org/*",
+    "https://bob.btc.calendar.opentimestamps.org/*",
+    "https://finney.calendar.eternitywall.com/*",
+    "https://btc.calendar.catallaxy.com/*"
+  ],
+  "optional_host_permissions": ["https://*/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  }
+}

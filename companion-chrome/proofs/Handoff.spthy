@@ -1,0 +1,72 @@
+theory Handoff
+begin
+
+/* The commitment handoff between the extension and the owner's wallet.
+   The extension prepares a request naming the owner's shadow key and passes it
+   to the wallet by QR code or clipboard, which the adversary controls.
+   Default (reviewed design): the wallet signs only a domain-separated
+   commitment and shows the shadow key's fingerprint, which the owner compares
+   with the fingerprint the extension shows (an authentic channel: the owner's
+   eyes). With -D=BLIND the wallet signs whatever request arrives, as in the
+   first drawing ("Sign in your wallet ... bring back the signed result"). */
+
+builtins: signing
+
+rule Owner:
+    [ Fr(~skB), Fr(~ks), Fr(~coin) ]
+  --[ Owner(~coin, pk(~skB), pk(~ks)) ]->
+    [ !Wallet(~coin, ~skB), !Ext(~coin, pk(~ks)), Out(pk(~skB)), Out(pk(~ks)), Out(~coin) ]
+
+// the extension shows the owner the request it made, and sends it over the adversary's channel
+rule ExtRequest:
+    [ !Ext(coin, ks) ]
+  --[ Shown(coin, ks) ]->
+    [ !Seen(coin, ks), Out(<'commit', coin, ks>) ]
+
+// the owner separately wants to pay someone with this coin
+rule OwnerPays:
+    [ !Wallet(coin, skB), Fr(~tx) ]
+  --[ IntendSpend(coin, ~tx) ]->
+    [ Out(sign(<'spend', coin, ~tx>, skB)) ]
+
+#ifdef BLIND
+rule WalletSigns_blind:
+    [ !Wallet(coin, skB), In(m) ]
+  --[ WalletSigned(coin, m) ]->
+    [ Out(sign(m, skB)) ]
+#else
+rule WalletSigns_reviewed:
+    [ !Wallet(coin, skB), !Seen(coin, ks), In(<'commit', coin, ks>) ]
+  --[ WalletSigned(coin, <'commit', coin, ks>) ]->
+    [ Out(sign(<'commit', coin, ks>, skB)) ]
+#endif
+
+// a checker accepts a commitment for a coin signed by the coin's Bitcoin key
+rule AcceptCommit:
+    [ In(<coin, pkB, ks, s>) ]
+  --[ Eq(verify(s, <'commit', coin, ks>, pkB), true), CommitAccepted(coin, pkB, ks) ]->
+    [ ]
+
+// a Bitcoin spend signature for the coin
+rule AcceptSpend:
+    [ In(<coin, pkB, tx, s>) ]
+  --[ Eq(verify(s, <'spend', coin, tx>, pkB), true), SpendSigned(coin, pkB, tx) ]->
+    [ ]
+
+restriction Equality: "All x y #i. Eq(x, y) @ i ==> x = y"
+
+// sanity: the honest path works
+lemma commit_possible: exists-trace
+  "Ex coin pkB ks #i #j. Owner(coin, pkB, ks) @ i & CommitAccepted(coin, pkB, ks) @ j"
+
+// every accepted commitment for an owner's coin names the owner's own shadow key
+lemma commit_names_owner_key:
+  "All coin pkB ks ks2 #i #j. Owner(coin, pkB, ks) @ i & CommitAccepted(coin, pkB, ks2) @ j
+     ==> ks2 = ks"
+
+// the wallet never signs a payment the owner did not intend while approving a commitment
+lemma no_unintended_spend:
+  "All coin pkB ks tx #i #j. Owner(coin, pkB, ks) @ i & SpendSigned(coin, pkB, tx) @ j
+     ==> Ex #k. IntendSpend(coin, tx) @ k"
+
+end

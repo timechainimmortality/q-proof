@@ -1,7 +1,6 @@
-# Install Q-Proof on your phone
+# Install Q-Proof
 
-The Q-Proof app runs on Android and iPhone. It starts on signet, Bitcoin's test network; switch networks in
-**Key → Network**.
+The Q-Proof app runs as a web app in any modern browser, iPhones included, as a Chrome extension, and on Android and iPhone. It starts on signet, Bitcoin's test network; switch networks in **Key → Network**.
 
 Android is the easiest route: copy one file to the phone and open it. iPhone needs a Mac, or a Mac or Windows PC
 with a sideloading tool, because each iPhone app must be signed with an Apple ID.
@@ -31,6 +30,14 @@ with 1, 3 or bc1q (on test networks m, n, 2 or tb1q). Wallets with Sign Message 
 If your wallet asks which signature format to use, choose Standard (BIP-137) or Electrum, not BIP-322.
 The Q-Proof app checks the signature as soon as you paste it and tells you right away if it can't use it. To try
 it without real bitcoin, use the example test wallet on signet with test coins from a signet faucet.
+
+## Any browser: the web app
+Open **https://timechainimmortality.github.io/q-proof/**. A small loader checks every app file against this release's fingerprints before the app starts; the line at the bottom of the screen shows the release and where the files came from. On iPhone, add it to your Home Screen (Share → **Add to Home Screen**) so Safari keeps your coin list. You type your 24 key words each time; the web app never saves them.
+
+## Chrome: the extension
+1. Download `builds/QProof_chrome.zip` and check it against `builds/SHA256SUMS.txt`.
+2. Unzip it to a folder you'll keep.
+3. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose that folder.
 
 ## Android
 

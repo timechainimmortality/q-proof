@@ -1,0 +1,710 @@
+{
+  "resources": {
+    "external:../../cloud/src/lib/ots.ts": {
+      "globals": {
+        "AbortSignal.timeout": true,
+        "Buffer.compare": true,
+        "Buffer.concat": true,
+        "Buffer.from": true,
+        "fetch": true
+      },
+      "packages": {
+        "external:../../core/node_modules/buffer/index.js": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../companion-ios/engine/node_modules/@scure/base/lib/esm/index.js": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true
+      }
+    },
+    "external:../../companion-ios/engine/node_modules/@scure/bip39/esm/index.js": {
+      "packages": {
+        "external:../../companion-ios/engine/node_modules/@scure/base/lib/esm/index.js": true,
+        "external:../../core/node_modules/@noble/hashes/esm/pbkdf2.js": true,
+        "external:../../core/node_modules/@noble/hashes/esm/sha2.js": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../companion-ios/engine/src/engine.ts": {
+      "packages": {
+        "external:../../cloud/src/lib/ots.ts": true,
+        "external:../../companion/src/companion.ts": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/index.js": true,
+        "external:../../core/node_modules/buffer/index.js": true,
+        "external:../../core/src/index.ts": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../companion/src/companion.ts": {
+      "globals": {
+        "crypto.getRandomValues": true
+      },
+      "packages": {
+        "external:../../companion-ios/engine/node_modules/@scure/bip39/esm/index.js": true,
+        "external:../../companion-ios/engine/node_modules/@scure/bip39/esm/wordlists/english.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/index.js": true,
+        "external:../../core/node_modules/buffer/index.js": true,
+        "external:../../core/src/index.ts": true
+      }
+    },
+    "external:../../core/node_modules/@noble/hashes/esm/_md.js": {
+      "packages": {
+        "external:../../core/node_modules/@noble/hashes/esm/utils.js": true
+      }
+    },
+    "external:../../core/node_modules/@noble/hashes/esm/sha2.js": {
+      "packages": {
+        "external:../../core/node_modules/@noble/hashes/esm/_md.js": true,
+        "external:../../core/node_modules/@noble/hashes/esm/_u64.js": true,
+        "external:../../core/node_modules/@noble/hashes/esm/utils.js": true
+      }
+    },
+    "external:../../core/node_modules/@noble/hashes/esm/utils.js": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true
+      },
+      "packages": {
+        "external:../../core/node_modules/@noble/hashes/esm/crypto.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/combiner/index.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/parser/index.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/global/globalXpub.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/global/unsignedTx.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/index.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/global/globalXpub.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/global/unsignedTx.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/finalScriptSig.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/finalScriptWitness.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/nonWitnessUtxo.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/partialSig.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/porCommitment.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/sighashType.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/tapKeySig.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/tapLeafScript.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/tapMerkleRoot.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/tapScriptSig.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/input/witnessUtxo.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/output/tapTree.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/bip32Derivation.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/checkPubkey.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/redeemScript.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/tapBip32Derivation.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/tapInternalKey.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/witnessScript.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/finalScriptSig.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/finalScriptWitness.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/nonWitnessUtxo.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/partialSig.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/porCommitment.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/sighashType.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/tapKeySig.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/tapLeafScript.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/tapMerkleRoot.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/tapScriptSig.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/input/witnessUtxo.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/varuint-bitcoin/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/output/tapTree.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/varuint-bitcoin/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/bip32Derivation.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/checkPubkey.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/redeemScript.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/tapBip32Derivation.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/bip32Derivation.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/varuint-bitcoin/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/tapInternalKey.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/shared/witnessScript.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/converter/tools.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/varuint-bitcoin/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/parser/fromBuffer.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/index.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/tools.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/varuint-bitcoin/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/parser/index.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/parser/fromBuffer.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/parser/toBuffer.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/parser/toBuffer.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/index.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/tools.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/psbt.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/combiner/index.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/parser/index.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/typeFields.js": true,
+        "external:../../core/node_modules/bip174/src/esm/lib/utils.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bip174/src/esm/lib/utils.js": {
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/converter/index.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/address.js": {
+      "globals": {
+        "console.warn": true
+      },
+      "packages": {
+        "external:../../core/node_modules/bech32/dist/index.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/index.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/bs58check/src/esm/index.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/block.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/bufferutils.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/crypto.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/merkle.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/transaction.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/bufferutils.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true,
+        "external:../../core/node_modules/varuint-bitcoin/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/crypto.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/ecc_lib.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/index.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/address.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/block.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/crypto.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/ecc_lib.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/ops.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/index.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/psbt.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/transaction.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/merkle.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/bip341.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/bufferutils.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/crypto.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/ecc_lib.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/embed.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/lazy.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/index.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/embed.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2ms.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2pk.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2pkh.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2sh.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2tr.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2wpkh.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2wsh.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2ms.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/lazy.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script_number.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2pk.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/lazy.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2pkh.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/crypto.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/lazy.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/bs58check/src/esm/index.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2sh.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/crypto.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/lazy.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/bs58check/src/esm/index.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2tr.js": {
+      "packages": {
+        "external:../../core/node_modules/bech32/dist/index.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/address.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/ecc_lib.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/bip341.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/lazy.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2wpkh.js": {
+      "packages": {
+        "external:../../core/node_modules/bech32/dist/index.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/crypto.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/lazy.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/p2wsh.js": {
+      "packages": {
+        "external:../../core/node_modules/bech32/dist/index.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/lazy.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/psbt.js": {
+      "globals": {
+        "console.warn": true
+      },
+      "packages": {
+        "external:../../core/node_modules/bip174/src/esm/lib/psbt.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/address.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/bufferutils.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/networks.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/bip341.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/index.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/psbt/bip371.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/psbt/psbtutils.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/transaction.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/varuint-bitcoin/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/psbt/bip371.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/bip341.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/index.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/psbt/psbtutils.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/transaction.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/psbt/psbtutils.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/crypto.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/payments/index.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/transaction.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/varuint-bitcoin/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/push_data.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/ops.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/bip66.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/ops.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/push_data.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script_number.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script_signature.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/script_number.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/script_signature.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/bip66.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/transaction.js": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/bufferutils.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/crypto.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/script.js": true,
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": true,
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../core/node_modules/bitcoinjs-lib/src/esm/types.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true,
+        "external:../../core/node_modules/valibot/dist/index.mjs": true
+      }
+    },
+    "external:../../core/node_modules/bs58/src/esm/index.js": {
+      "packages": {
+        "external:../../core/node_modules/base-x/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bs58check/src/esm/base.js": {
+      "packages": {
+        "external:../../core/node_modules/bs58/src/esm/index.js": true
+      }
+    },
+    "external:../../core/node_modules/bs58check/src/esm/index.js": {
+      "packages": {
+        "external:../../core/node_modules/bs58check/src/esm/base.js": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../core/node_modules/buffer/index.js": {
+      "globals": {
+        "console": true
+      },
+      "packages": {
+        "external:../../core/node_modules/base64-js/index.js": true,
+        "external:../../core/node_modules/ieee754/index.js": true
+      }
+    },
+    "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true,
+        "atob": true,
+        "btoa": true
+      }
+    },
+    "external:../../core/node_modules/valibot/dist/index.mjs": {
+      "globals": {
+        "Blob": true,
+        "File": true,
+        "Intl.Segmenter": true,
+        "TextEncoder": true,
+        "URL": true
+      }
+    },
+    "external:../../core/node_modules/varuint-bitcoin/src/esm/index.js": {
+      "packages": {
+        "external:../../core/node_modules/uint8array-tools/src/mjs/browser.js": true
+      }
+    },
+    "external:../../core/src/address-types.ts": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/index.js": true,
+        "external:../../core/src/network.ts": true
+      }
+    },
+    "external:../../core/src/anchor.ts": {
+      "packages": {
+        "external:../../core/node_modules/buffer/index.js": true,
+        "external:../../core/src/hash.ts": true,
+        "external:../../core/src/ots.ts": true,
+        "external:../../core/src/receipt.ts": true
+      }
+    },
+    "external:../../core/src/custody.ts": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/index.js": true,
+        "external:../../core/node_modules/buffer/index.js": true,
+        "external:../../core/src/canonical.ts": true,
+        "external:../../core/src/hash.ts": true,
+        "external:../../core/src/network.ts": true,
+        "external:../../core/src/policy.ts": true,
+        "external:../../core/src/receipt.ts": true,
+        "external:../../core/src/shadow-key.ts": true,
+        "external:../../core/src/spv.ts": true,
+        "external:../../core/src/standing.ts": true
+      }
+    },
+    "external:../../core/src/ecc.ts": {
+      "packages": {
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../core/src/hash.ts": {
+      "packages": {
+        "external:../../core/node_modules/buffer/index.js": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../core/src/headers.ts": {
+      "packages": {
+        "external:../../core/node_modules/buffer/index.js": true,
+        "external:../../core/src/hash.ts": true
+      }
+    },
+    "external:../../core/src/history.ts": {
+      "packages": {
+        "external:../../core/src/hash.ts": true
+      }
+    },
+    "external:../../core/src/index.ts": {
+      "packages": {
+        "external:../../core/src/address-types.ts": true,
+        "external:../../core/src/anchor.ts": true,
+        "external:../../core/src/canonical.ts": true,
+        "external:../../core/src/custody.ts": true,
+        "external:../../core/src/ecc.ts": true,
+        "external:../../core/src/hash.ts": true,
+        "external:../../core/src/headers.ts": true,
+        "external:../../core/src/history-mainnet.ts": true,
+        "external:../../core/src/history.ts": true,
+        "external:../../core/src/network.ts": true,
+        "external:../../core/src/ots.ts": true,
+        "external:../../core/src/policy.ts": true,
+        "external:../../core/src/receipt.ts": true,
+        "external:../../core/src/registry.ts": true,
+        "external:../../core/src/shadow-key.ts": true,
+        "external:../../core/src/spv.ts": true,
+        "external:../../core/src/standing.ts": true
+      }
+    },
+    "external:../../core/src/network.ts": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/index.js": true
+      }
+    },
+    "external:../../core/src/ots.ts": {
+      "packages": {
+        "external:../../core/node_modules/buffer/index.js": true,
+        "external:../../core/src/hash.ts": true
+      }
+    },
+    "external:../../core/src/policy.ts": {
+      "packages": {
+        "external:../../core/src/network.ts": true
+      }
+    },
+    "external:../../core/src/receipt.ts": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/index.js": true,
+        "external:../../core/node_modules/buffer/index.js": true,
+        "external:../../core/src/address-types.ts": true,
+        "external:../../core/src/canonical.ts": true,
+        "external:../../core/src/ecc.ts": true,
+        "external:../../core/src/hash.ts": true,
+        "external:../../core/src/network.ts": true,
+        "external:../../core/src/shadow-key.ts": true
+      }
+    },
+    "external:../../core/src/registry.ts": {
+      "packages": {
+        "external:../../core/src/canonical.ts": true,
+        "external:../../core/src/hash.ts": true,
+        "external:../../core/src/shadow-key.ts": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../core/src/shadow-key.ts": {
+      "packages": {
+        "external:../../core/node_modules/buffer/index.js": true,
+        "external:../../core/src/canonical.ts": true,
+        "external:../../core/src/hash.ts": true,
+        "qproof-crypto-block": true
+      }
+    },
+    "external:../../core/src/spv.ts": {
+      "packages": {
+        "external:../../core/node_modules/bitcoinjs-lib/src/esm/index.js": true,
+        "external:../../core/src/hash.ts": true
+      }
+    },
+    "external:../../core/src/standing.ts": {
+      "packages": {
+        "external:../../core/src/anchor.ts": true,
+        "external:../../core/src/policy.ts": true,
+        "external:../../core/src/receipt.ts": true
+      }
+    },
+    "qproof-crypto-block": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true,
+        "crypto": true
+      }
+    }
+  }
+}

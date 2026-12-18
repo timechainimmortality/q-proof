@@ -9,3 +9,5 @@ docs/models/*_TTrace_*
 # Each developer's own Apple team and bundle ID
 companion-ios/Local.xcconfig
 __pycache__/
+companion-webview/out/
+cloud/node_modules
