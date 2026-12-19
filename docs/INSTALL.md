@@ -41,11 +41,10 @@ Open **https://timechainimmortality.github.io/q-proof/**. A small loader checks 
 
 ## Android
 
-1. Copy `Q-Proof-Companion-android.apk` to the phone and open it. Allow installs from that source when asked.
-   From a computer instead: `adb install -r Q-Proof-Companion-android.apk`.
-2. Open Q-Proof, create your key, and **write down your 24 key words**.
+1. Download `QProof_android.apk` from the latest release, copy it to the phone and open it. Allow installs from that source when asked.
+2. To check it's the real app: the file's SHA-256 is `200cfd0e6ddedca685fad8d1ba1f78aefcfee721c193a8fe013cf8f424a7b00b`, and it's signed with the Q-Proof certificate whose SHA-256 is `b4a99f8def724bb9a41a93ee55003c1b2ddcaba3add9d247f89268a6035f3c96`.
 
-To build it yourself, see `companion-android/README.md` (`./gradlew assembleRelease`, JDK 17 and the Android SDK).
+This app is the web app packaged for Android, with the same files the loader checks. It installs as a new app, next to any earlier Q-Proof app.
 
 ## iPhone
 

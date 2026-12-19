@@ -4,7 +4,7 @@ Q-Proof lets wallets check a second signature.
 
 Q-Proof is a wallet overlay: it adds no token, no sidechain and no fork; it works with Bitcoin's miners and full nodes as they are, alongside the wallet you already use.
 
-**Now you can run Q-Proof anywhere.** It runs as a web app in any modern browser, iPhones included. It can also be run as a Chrome extension. [Install it](docs/INSTALL.md).
+**Now you can run Q-Proof anywhere.** It runs as a web app in any modern browser, iPhones included. It can also be run as a Chrome extension, or installed on Android. [Install it](docs/INSTALL.md).
 
 **Secure by design.**
 - **Nothing secret left behind.** In the web app and the Chrome extension, your Q-Proof key never touches the browser's storage. You unlock it with your 24 words, and it lives only in the open page until you close it or leave it hidden for 10 minutes. Your coin list and receipts are kept sealed under a key made from your words, and you can export them as a sealed file that opens in any version of Q-Proof.
